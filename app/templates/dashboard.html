@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="row-head dash-head">
+  <h1>Dashboard</h1>
+  <span class="mock-tag">mock data</span>
+</div>
+
+<section id="banner" class="banner" role="status" aria-live="polite">
+  <div class="banner-main">
+    <strong id="banner-title">Checking system health…</strong>
+    <span id="banner-text" class="banner-text"></span>
+  </div>
+  <ul id="events" class="events" aria-label="Last system events"></ul>
+</section>
+
+<section class="tiles" id="tiles" aria-label="KPIs"></section>
+
+<div class="dash-grid">
+  <section class="card">
+    <h2 class="card-title">Check-ins by week</h2>
+    <div class="chart-box"><canvas id="weeks-chart" aria-label="Check-ins by week" role="img"></canvas></div>
+    <div id="weeks-fallback" hidden></div>
+  </section>
+
+  <section class="card" id="eval-card">
+    <h2 class="card-title">Red-flag detector (eval)</h2>
+    <div id="eval-body"><p class="muted">Loading…</p></div>
+  </section>
+</div>
+
+<section class="card demo">
+  <h2 class="card-title">Demo controls</h2>
+  <p class="muted small">Simulate failures to show safe fallback. Mock only; nothing real is switched off.</p>
+  <div class="demo-buttons">
+    <button type="button" class="btn" id="llm-toggle">Kill LLM</button>
+    <button type="button" class="btn" id="send-toggle">Fail sends</button>
+  </div>
+  <p id="demo-status" class="status" role="status"></p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/static/dashboard.js"></script>
+{% endblock %}

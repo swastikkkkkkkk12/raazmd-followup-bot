@@ -52,7 +52,8 @@ def seeded(session, clock):
 
 import httpx  # noqa: E402
 
-from app import health  # noqa: E402
+from app import health, sender  # noqa: E402
+from app.api import kpis  # noqa: E402
 from app.bot import llm  # noqa: E402
 
 
@@ -70,6 +71,10 @@ def no_real_ollama(monkeypatch):
     monkeypatch.setenv("OLLAMA_URL", "http://ollama.test:11434")
     monkeypatch.delenv("OLLAMA_MODEL", raising=False)
     health.set_kill_switch(False)
+    health.reset_llm_check_timer()
+    sender.set_fail_switch(False)
+    kpis.clear_cache()
     yield
     health.set_kill_switch(False)
+    sender.set_fail_switch(False)
     assert not hits, f"test made a real HTTP call: {hits}"

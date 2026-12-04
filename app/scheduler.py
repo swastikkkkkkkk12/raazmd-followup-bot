@@ -6,8 +6,9 @@ from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, select
 
+from app import sender
 from app.bot import messages
-from app.models import Checkin, Flag, Message, Patient, Prescription
+from app.models import Checkin, Flag, Message, Patient, Prescription, SystemEvent
 
 IST = ZoneInfo("Asia/Kolkata")
 MISSED_AFTER = timedelta(hours=24)  # a sent check-in with no reply by then is missed
@@ -89,13 +90,17 @@ def send_next_checkin(session: Session, patient: Patient, at: datetime) -> tuple
     if checkin is None:
         raise SendBlocked("nothing_due")
     rx = session.get(Prescription, checkin.prescription_id)
-    msg = Message(
-        patient_id=patient.id,
-        checkin_id=checkin.id,
-        direction="out",
-        body=checkin_text(patient, rx.plan_name, checkin.day_offset),
-        created_at=at,
-    )
+    body = checkin_text(patient, rx.plan_name, checkin.day_offset)
+    try:
+        sender.deliver_with_retry(patient.phone_masked, body)
+    except sender.SendFailed as e:
+        session.add(SystemEvent(
+            kind="send_failed", created_at=at,
+            detail=f"check-in not sent after {sender.RETRIES} retry: patient #{patient.id}, "
+                   f"{_day_label(checkin.day_offset)} ({e})"))
+        session.commit()
+        raise SendBlocked("send_failed")  # the check-in stays scheduled
+    msg = Message(patient_id=patient.id, checkin_id=checkin.id, direction="out", body=body, created_at=at)
     checkin.status = "sent"
     checkin.sent_at = at
     session.add(checkin)

@@ -7,11 +7,12 @@ the bot creates gets source "rules_only".
 
 import logging
 import threading
+import time
 
 import httpx
 from sqlmodel import Session, select
 
-from app import scheduler
+from app import scheduler, sender
 from app.bot import llm
 from app.db import engine
 from app.models import SystemEvent
@@ -20,6 +21,8 @@ log = logging.getLogger(__name__)
 TAGS_TIMEOUT = 5.0
 
 _killed = False  # demo kill switch; in memory, resets on restart
+LLM_CHECK_EVERY = 10.0  # seconds between live Ollama checks from /api/health
+_last_llm_check = 0.0
 
 
 def kill_switch_on() -> bool:
@@ -85,6 +88,49 @@ def llm_status(session: Session) -> str:
     if not llm.enabled():
         return "not_enabled"
     return "down" if llm_degraded(session) else "ok"
+
+
+def refresh_llm(session: Session) -> None:
+    """Re-check Ollama at most every LLM_CHECK_EVERY seconds, so a down LLM is seen
+    recovering even when no unclear replies arrive. No call when off or killed."""
+    global _last_llm_check
+    if not llm.enabled() or kill_switch_on():
+        return
+    if time.monotonic() - _last_llm_check >= LLM_CHECK_EVERY:
+        _last_llm_check = time.monotonic()
+        llm_ok(session)
+
+
+def reset_llm_check_timer() -> None:
+    global _last_llm_check
+    _last_llm_check = 0.0
+
+
+def sender_status(session: Session) -> str:
+    """down while the fail switch is on or a send_failed event is unresolved."""
+    if sender.fail_switch_on():
+        return "down"
+    open_fail = session.exec(
+        select(SystemEvent).where(SystemEvent.kind == "send_failed", SystemEvent.resolved == False)  # noqa: E712
+    ).first()
+    return "down" if open_fail else "ok"
+
+
+def set_send_fail(session: Session, on: bool) -> None:
+    sender.set_fail_switch(on)
+    if not on:
+        for ev in session.exec(select(SystemEvent).where(SystemEvent.kind == "send_failed",
+                                                        SystemEvent.resolved == False)):  # noqa: E712
+            ev.resolved = True
+            session.add(ev)
+        session.add(SystemEvent(kind="send_recovered", detail="sends restored", created_at=scheduler.now(),
+                                resolved=True))
+        session.commit()
+
+
+def last_events(session: Session, n: int = 5) -> list[SystemEvent]:
+    return session.exec(select(SystemEvent).order_by(SystemEvent.created_at.desc(), SystemEvent.id.desc())
+                        .limit(n)).all()
 
 
 def warm_up() -> None:

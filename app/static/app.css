@@ -5,6 +5,7 @@ body { margin: 0; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans
 .topbar a { color: #fff; text-decoration: none; }
 .brand { font-weight: 700; }
 .topbar nav { margin-left: auto; display: flex; gap: 14px; }
+.topbar nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
 .mock-tag { background: var(--amber); color: #fff; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; }
 main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
@@ -79,6 +80,41 @@ code { background: #eef2f2; padding: 1px 5px; border-radius: 4px; }
 .mini-thread { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: #ece5dd; border-radius: 10px; }
 .back { display: none; margin-bottom: 10px; }
 
+/* dashboard */
+.dash-head { margin-bottom: 12px; }
+.card-title { font-size: 16px; margin: 0 0 10px; }
+.banner { border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; border: 1px solid; }
+.banner.red { background: #fdecea; border-color: #b42318; color: #6e1610; }
+.banner.amber { background: #fdf1e6; border-color: var(--amber); color: #6b3404; }
+.banner.green { background: #e8f4f1; border-color: var(--teal); color: #0b3f3d; }
+.banner-main { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.banner-text { font-size: 14px; }
+.events { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.events li { overflow-wrap: anywhere; }
+.ev-kind { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #fff; border: 1px solid currentColor; }
+.ev-llm_down, .ev-send_failed { color: #b42318; }
+.ev-llm_recovered, .ev-send_recovered { color: var(--teal); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.tile { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+.tile-label { font-size: 13px; color: var(--muted); }
+.tile-value { font-size: 26px; font-weight: 700; margin: 2px 0; color: var(--teal); }
+.tile-hint { font-size: 12px; color: var(--muted); }
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; margin-bottom: 16px; }
+.dash-grid > * { min-width: 0; }
+.chart-box { position: relative; height: 260px; }
+.table-wrap { overflow-x: auto; }
+.mini-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mini-table th, .mini-table td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.mini-table th:first-child, .mini-table td:nth-child(2), .mini-table thead th:nth-child(-n+2) { text-align: left; }
+.mini-table thead th { font-weight: 600; color: var(--muted); white-space: normal; vertical-align: bottom; }
+.eval-table tbody th { font-weight: 600; }
+.eval-table tr.holdout td, .eval-table tr.holdout th { background: #fbf6f1; }
+.rough { display: block; font-size: 11px; font-weight: 400; color: var(--amber); }
+.eval-notes { font-size: 13px; color: var(--muted); padding-left: 18px; margin: 10px 0 0; line-height: 1.5; }
+.demo { border-style: dashed; }
+.demo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo-buttons .btn[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #fff; }
+
 @media (max-width: 720px) {
   main { padding: 10px; }
   .chat-layout { grid-template-columns: 1fr; }
@@ -88,4 +124,12 @@ code { background: #eef2f2; padding: 1px 5px; border-radius: 4px; }
   .doc-layout.showing-detail .doc-list { display: none; }
   .doc-layout.showing-detail .doc-detail { display: block; }
   .back { display: inline-block; }
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile-value { font-size: 22px; }
+  .eval-table { font-size: 12px; }
+  .eval-table th, .eval-table td { padding: 4px 3px; }
+  .eval-table tbody th, .eval-table td:nth-child(2) { white-space: normal; }
+  .eval-table tbody th { width: 22%; }
+  .eval-table td:nth-child(2) { width: 18%; }
 }

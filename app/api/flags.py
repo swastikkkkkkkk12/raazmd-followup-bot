@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app import scheduler
+from app.api import kpis
 from app.api.patients import message_out
 from app.db import get_session
 from app.models import Flag, Message, Patient
@@ -133,4 +134,5 @@ def act_on_flag(flag_id: int, body: ActionIn, session: Session = Depends(get_ses
     session.add(flag)
     session.commit()
     session.refresh(flag)
+    kpis.clear_cache()
     return flag_out(session, flag)

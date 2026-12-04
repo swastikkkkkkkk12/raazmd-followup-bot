@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from sqlmodel import Session
 
 from app import scheduler
+from app.api import kpis
 from app.api.patients import get_patient, message_out
 from app.bot.handler import handle_reply
 from app.db import get_session
@@ -22,6 +23,7 @@ def webhook_reply(body: ReplyIn, session: Session = Depends(get_session)):
         raise HTTPException(422, "text is empty")
     patient = get_patient(session, body.patient_id)
     result = handle_reply(session, patient, body.text, scheduler.now())
+    kpis.clear_cache()
     return {
         "quick_reply": result["quick_reply"],
         "template": result["template"],

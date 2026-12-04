@@ -94,10 +94,11 @@ def seed(session: Session, now: datetime | None = None, rng_seed: int = 7) -> No
                 continue  # reply not in yet
             text = rng.choice(REPLIES[lang])
             quick = messages.quick_reply_id(text)
-            ack = {"going_well": "ack_going_well", "missed": "ack_missed"}.get(quick, "ack_free_text")
+            label = {"going_well": "ok", "missed": "missed"}.get(quick) or rules.classify(text)["label"]
+            ack = {"ok": "ack_going_well", "missed": "ack_missed"}.get(label, "ack_free_text")
             ck.status, ck.replied_at = "replied", replied
             session.add(Message(patient_id=patient.id, checkin_id=ck.id, direction="in",
-                                body=text, created_at=replied))
+                                body=text, created_at=replied, label=label))
             session.add(Message(patient_id=patient.id, checkin_id=ck.id, direction="out",
                                 body=messages.render(ack, lang), created_at=replied + timedelta(seconds=2)))
     session.commit()
@@ -151,7 +152,7 @@ def seed_flags(session: Session, now: datetime) -> None:
             select(Message).where(Message.checkin_id == ck.id, Message.created_at >= ck.replied_at)
             .order_by(Message.created_at)
         ).all()[:2]
-        inbound.body = text
+        inbound.body, inbound.label = text, label
         ack.body = messages.render("doctor_told", patient.language)
         flag = Flag(patient_id=patient.id, message_id=inbound.id, category=label, source=source,
                     reason=reason, created_at=inbound.created_at)

@@ -44,6 +44,8 @@ class Message(SQLModel, table=True):
     direction: str  # "out" | "in"
     body: str
     created_at: NaiveDatetime
+    # inbound only: ok | missed | red_flag | stopped | asked_human | unclear | problem | mild | opted_out
+    label: Optional[str] = None
 
 
 class Flag(SQLModel, table=True):
@@ -56,13 +58,13 @@ class Flag(SQLModel, table=True):
     status: str = Field(default="open", index=True)  # open | actioned
     outcome: Optional[str] = None  # real | false_alarm
     action_type: Optional[str] = None  # called | messaged
-    created_at: NaiveDatetime
+    created_at: NaiveDatetime = Field(index=True)
     actioned_at: Optional[NaiveDatetime] = None
 
 
 class SystemEvent(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    kind: str  # llm_down | send_failed | llm_recovered
+    kind: str  # llm_down | llm_recovered | send_failed | send_recovered
     detail: str
     created_at: NaiveDatetime
     resolved: bool = False

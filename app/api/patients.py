@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app import scheduler
+from app.api import kpis
 from app.bot import messages
 from app.db import get_session
 from app.models import Message, Patient
@@ -15,6 +16,7 @@ BLOCK_TEXT = {
     "opted_out": "Not sent: patient opted out (STOP).",
     "quiet_hours": "Not sent: quiet hours (22:00 to 08:00 IST).",
     "nothing_due": "Nothing to send: all check-ins for this plan are done.",
+    "send_failed": "Send failed after 1 retry (sender down). The check-in is still scheduled.",
 }
 
 
@@ -90,7 +92,8 @@ def send_checkin(patient_id: int, session: Session = Depends(get_session)):
     try:
         checkin, msg = scheduler.send_next_checkin(session, patient, scheduler.now())
     except scheduler.SendBlocked as e:
-        return JSONResponse(status_code=409, content={
+        return JSONResponse(status_code=503 if e.reason == "send_failed" else 409, content={
             "sent": False, "reason": e.reason, "message": BLOCK_TEXT[e.reason]})
+    kpis.clear_cache()
     return {"sent": True, "checkin_id": checkin.id, "day_offset": checkin.day_offset,
             "message": message_out(msg)}

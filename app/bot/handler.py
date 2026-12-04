@@ -83,7 +83,7 @@ def handle_reply(session: Session, patient: Patient, text: str, at: datetime) ->
         session.add(patient)
         label, template = "opted_out", "opt_out"
     elif quick == "problem":
-        template = "followup_problem"
+        label, template = "problem", "followup_problem"
     elif quick in QUICK_LABEL:
         label, source = QUICK_LABEL[quick], "rules"
         template = ACK_FOR_LABEL[label]
@@ -91,6 +91,7 @@ def handle_reply(session: Session, patient: Patient, text: str, at: datetime) ->
         label, what = FOLLOWUP[choice]
         reason, source = f"follow-up reply {choice}: {what}", "rules"
         template = "followup_mild" if label is None else "doctor_told"
+        label = label or "mild"
     else:
         c = classify.classify(text)
         label, reason, source = c["label"], c["reason"], c["source"]
@@ -107,6 +108,7 @@ def handle_reply(session: Session, patient: Patient, text: str, at: datetime) ->
         else:
             template = "clarify"
 
+    inbound.label = label
     flag = None
     if label in classify.FLAG_LABELS:
         if source == "rules" and health.llm_degraded(session):
