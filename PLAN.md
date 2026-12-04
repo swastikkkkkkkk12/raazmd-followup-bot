@@ -33,7 +33,7 @@ The bot must understand English and Hinglish equally, including mixed sentences 
 ## Stack (no build step, keep it fast)
 
 - Python 3.11+, FastAPI, SQLite via SQLModel, Jinja2 templates, vanilla JS, Chart.js from CDN. **No React.**
-- LLM (added later, not in phases 0 to 5): when enabled, use the Anthropic API via the official `anthropic` Python SDK. Key from `ANTHROPIC_API_KEY` in `.env` (gitignored; add `.env.example`). Model from env var `LLM_MODEL`, default `claude-haiku-5-5`. `LLM_PROVIDER` = `anthropic` | `none`; **default is `none`**. Timeout 5 seconds, max 1 retry. Keep `llm.py` behind a small interface. Do **not** build an Ollama provider.
+- LLM (added later, not in phases 0 to 5): when enabled, use Ollama. URL from `OLLAMA_URL` in `.env` (gitignored; add `.env.example`). Model from env var `OLLAMA_MODEL`, default `qwen2.5:7b`. `LLM_PROVIDER` = `ollama` | `none`; **default is `none`**. Timeout 5 seconds, max 1 retry. Keep `llm.py` behind a small interface.
 - When the LLM is added, its system prompt lists the six allowed labels (`red_flag`, `stopped`, `asked_human`, `ok`, `missed`, `unclear`), says the reply may be English or Hinglish or a mix, and requires JSON only. Mock data only, so no real patient text is sent to the API.
 - pytest for tests. One `Makefile` with `make run`, `make seed`, `make eval`, `make test`.
 
@@ -109,7 +109,7 @@ Models, `seed.py` (30 patients, about half `en` and half `hinglish`, 14 days of 
 **Check:** pick a patient, receive the day 7 check-in, tap "Going well", see it logged in the DB; repeat for a Hinglish patient.
 
 ### Phase 2: rules, LLM wrapper, pipeline (1.5 h)
-`rules.yaml` and `rules.py`, `classify.py`, `handler.py`, the real reply pipeline, opt-out, consent, quiet hours. `llm.py` stays the stub for now (the `anthropic` provider is filled in later, once the LLM is decided).
+`rules.yaml` and `rules.py`, `classify.py`, `handler.py`, the real reply pipeline, opt-out, consent, quiet hours. `llm.py` stays the stub for now (the `ollama` provider is filled in later, once the LLM is decided).
 **Check:** pytest passes for 30 or more rule cases (about a third English, a third Hinglish, a third mixed or misspelled, plus negations), STOP works, a red-flag reply creates an open flag.
 
 ### Phase 3: eval (1 h)
