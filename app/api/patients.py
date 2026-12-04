@@ -86,6 +86,7 @@ def set_language(patient_id: int, body: LanguageIn, session: Session = Depends(g
 @router.post("/patients/{patient_id}/checkin/send")
 def send_checkin(patient_id: int, session: Session = Depends(get_session)):
     patient = get_patient(session, patient_id)
+    scheduler.sweep(session, scheduler.now())  # scheduler tick: missed check-ins, no_reply flags
     try:
         checkin, msg = scheduler.send_next_checkin(session, patient, scheduler.now())
     except scheduler.SendBlocked as e:

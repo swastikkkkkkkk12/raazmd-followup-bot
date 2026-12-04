@@ -1,6 +1,7 @@
 import os
 
-os.environ["DATABASE_URL"] = "sqlite://"  # in-memory, set before app import
+os.environ.setdefault("DATABASE_URL", "sqlite://")  # in-memory unless `make check` gives a temp file
+os.environ["LLM_PROVIDER"] = "none"  # Phase 2: rules only
 
 import pytest
 from fastapi.testclient import TestClient

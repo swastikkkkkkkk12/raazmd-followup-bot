@@ -1,15 +1,16 @@
 """Which check-in goes next, and whether it may be sent right now."""
 
 import os
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, select
 
 from app.bot import messages
-from app.models import Checkin, Message, Patient, Prescription
+from app.models import Checkin, Flag, Message, Patient, Prescription
 
 IST = ZoneInfo("Asia/Kolkata")
+MISSED_AFTER = timedelta(hours=24)  # a sent check-in with no reply by then is missed
 
 
 def now() -> datetime:
@@ -103,3 +104,46 @@ def send_next_checkin(session: Session, patient: Patient, at: datetime) -> tuple
     session.refresh(checkin)
     session.refresh(msg)
     return checkin, msg
+
+
+def _day_label(day_offset: str) -> str:
+    return "refill" if day_offset == "refill" else f"day {day_offset}"
+
+
+def sweep(session: Session, at: datetime) -> list[Flag]:
+    """The scheduler tick. Marks unanswered check-ins as missed after 24 h, then
+    creates a no_reply flag when a prescription's two latest answered-or-missed
+    check-ins are both missed. One flag per streak. Returns the new flags."""
+    for ck in session.exec(select(Checkin).where(Checkin.status == "sent")):
+        if ck.sent_at and at - ck.sent_at >= MISSED_AFTER:
+            ck.status = "missed"
+            session.add(ck)
+    session.flush()
+
+    new_flags = []
+    for rx in session.exec(select(Prescription)):
+        done = session.exec(
+            select(Checkin)
+            .where(Checkin.prescription_id == rx.id, Checkin.status.in_(("replied", "missed")))
+            .order_by(Checkin.due_at)
+        ).all()
+        if len(done) < 2 or not all(ck.status == "missed" for ck in done[-2:]):
+            continue
+        streak_start = len(done)
+        while streak_start > 0 and done[streak_start - 1].status == "missed":
+            streak_start -= 1
+        second = done[streak_start + 1]  # the check-in that made the streak two long
+        already = session.exec(
+            select(Flag).where(Flag.patient_id == rx.patient_id, Flag.category == "no_reply",
+                               Flag.created_at >= second.sent_at)
+        ).first()
+        if already:
+            continue
+        a, b = done[streak_start], second
+        flag = Flag(patient_id=rx.patient_id, category="no_reply", source="rules",
+                    reason=f"no reply to 2 check-ins in a row ({_day_label(a.day_offset)}, {_day_label(b.day_offset)})",
+                    created_at=at)
+        session.add(flag)
+        new_flags.append(flag)
+    session.commit()
+    return new_flags

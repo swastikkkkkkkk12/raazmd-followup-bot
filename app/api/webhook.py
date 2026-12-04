@@ -25,6 +25,10 @@ def webhook_reply(body: ReplyIn, session: Session = Depends(get_session)):
     return {
         "quick_reply": result["quick_reply"],
         "template": result["template"],
+        "label": result["label"],
+        "reason": result["reason"],
+        "source": result["source"],
+        "flag_id": result["flag"].id if result["flag"] else None,
         "inbound": message_out(result["inbound"]),
         "reply": message_out(result["reply"]),
     }

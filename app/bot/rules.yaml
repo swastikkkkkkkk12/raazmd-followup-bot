@@ -1,0 +1,297 @@
+# Reply rules: one combined set, checked on every message (no language detection).
+# Written from the plain Phase 2 list in PLAN.md, not tuned against any eval rows.
+#
+# How a message is read (see rules.py):
+#   - text is normalised (lowercase, punctuation removed, repeated letters collapsed,
+#     common Hinglish spellings mapped), then split into clauses at , . ! ? ; and at
+#     but / lekin / magar / par
+#   - every phrase below, en AND hinglish, is fuzzy-matched (rapidfuzz, threshold below);
+#     phrases of 4 letters or fewer must match exactly
+#   - a negation cancels a match it overlaps, or that has a negation cue next to it in
+#     the same clause (English cue up to 3 words before, Hinglish cue up to 2 words after)
+#   - phrases that already contain a negation word ("not feeling well", "koi problem nahi")
+#     are never cancelled
+#   - if several labels survive, the first in `priority` wins; the longest matched phrase
+#     of that label is returned as the reason
+
+threshold: 85
+
+priority: [red_flag, stopped, asked_human, missed, ok]
+
+labels:
+  red_flag:
+    en:
+      # dizziness
+      - dizzy
+      - dizziness
+      - feeling dizzy
+      - lightheaded
+      - light headed
+      - head spinning
+      - fainted
+      - fainting
+      # stomach upset
+      - stomach upset
+      - upset stomach
+      - stomach is upset
+      - stomach ache
+      - stomach pain
+      - loose motion
+      - loose motions
+      - diarrhea
+      - diarrhoea
+      - acidity
+      # pain
+      - pain
+      - pains
+      - painful
+      - hurts
+      - hurting
+      - body ache
+      - back pain
+      - muscle pain
+      # rash / itching
+      - rash
+      - rashes
+      - itching
+      - itchy
+      - skin allergy
+      - allergic reaction
+      - hives
+      - swelling
+      # headache
+      - headache
+      - migraine
+      - head hurts
+      # nausea / vomiting
+      - nausea
+      - nauseous
+      - nauseated
+      - vomiting
+      - vomited
+      - throwing up
+      - threw up
+      # chest / breathing / heart
+      - chest pain
+      - chest tightness
+      - tight chest
+      - palpitations
+      - heart racing
+      - breathless
+      - short of breath
+      - difficulty breathing
+      # other warning signs
+      - blurred vision
+      - blurry vision
+      - erection not going down
+      - erection lasting hours
+      # general
+      - side effect
+      - side effects
+      - having a problem
+      - having problems
+      - feeling unwell
+      - feeling sick
+      - not feeling well
+      - getting worse
+      - not going away
+    hinglish:
+      # chakkar
+      - chakkar
+      - chakkar aa raha
+      - chakkar aa rahe
+      - sar ghoom raha
+      - behosh
+      # pet kharab
+      - pet kharab
+      - pet dard
+      - pet mein dard
+      - dast
+      - ulti
+      - ulti aa rahi
+      - ji machal raha
+      # dard
+      - dard
+      - dard ho raha
+      - badan dard
+      - kamar dard
+      - dard nahi ja raha
+      - dard kam nahi ho raha
+      # khujli / rash
+      - khujli
+      - khujli ho rahi
+      - daane
+      - laal daane
+      - sujan
+      - allergy ho gayi
+      # sar dard
+      - sar dard
+      - sar mein dard
+      # chest / breathing / heart
+      - seene mein dard
+      - chhati mein dard
+      - saans lene mein dikkat
+      - saans phool rahi
+      - dhadkan tez
+      - ghabrahat
+      # other warning signs
+      - dhundhla dikh raha
+      # general
+      - side effect ho raha
+      - problem ho rahi
+      - dikkat ho rahi
+      - pareshani ho rahi
+      - tabiyat kharab
+      - tabiyat theek nahi
+      - theek nahi lag raha
+      - theek nahi ho raha
+      - chakkar nahi ja raha
+
+  stopped:
+    en:
+      - stopped the medicine
+      - stopped taking
+      - stopped it
+      - i stopped
+      - quit the medicine
+      - not taking it anymore
+      - no longer taking
+      - gave up the medicine
+    hinglish:
+      - dawai band kar di
+      - dawai band kar diya
+      - dawai band
+      - band kar di
+      - band kar diya
+      - lena band kar diya
+      - dawai chhod di
+      - chhod di
+      - chhod diya
+      - dawai nahi le raha
+      - nahi le raha
+      - ab nahi leta
+
+  asked_human:
+    en:
+      - talk to a doctor
+      - talk to doctor
+      - talk to my doctor
+      - speak to a doctor
+      - speak to doctor
+      - want to talk to someone
+      - call me
+      - call me back
+      - need to talk
+      - real person
+      - human please
+    hinglish:
+      - doctor se baat
+      - doctor se baat karni hai
+      - doctor se milna hai
+      - doctor ko bulao
+      - baat karni hai
+      - call karo
+      - call kijiye
+      - phone karo
+      - mujhe call karo
+
+  missed:
+    en:
+      - missed
+      - missed a dose
+      - missed doses
+      - missed a few days
+      - forgot
+      - forgot to take
+      - skipped
+      - skipped a dose
+    hinglish:
+      - bhool gaya
+      - bhool gaya tha
+      - lena bhool gaya
+      - miss ho gaya
+      - miss ho gayi
+      - miss ho gaye
+      - miss kar diya
+      - skip ho gaya
+      - kuch din nahi li
+      - do din nahi li
+      - dawai nahi li
+
+  ok:
+    en:
+      - all good
+      - going well
+      - doing well
+      - doing fine
+      - doing ok
+      - feeling good
+      - feeling fine
+      - feeling better
+      - everything is fine
+      - fine
+      - good
+      - ok
+      - okay
+      - on track
+      - working well
+      - no problem
+      - no problems
+      - no issues
+      - no side effects
+      - didnt miss any
+    hinglish:
+      - sab theek
+      - theek hai
+      - sab theek hai
+      - theek chal raha
+      - sab badhiya
+      - badhiya
+      - accha hai
+      - sab accha
+      - sab sahi
+      - sahi hai
+      - koi problem nahi
+      - koi dikkat nahi
+      - koi pareshani nahi
+      - koi side effect nahi
+      - roz le raha hoon
+
+# A negation cancels a match it overlaps (phrases) or sits next to (cues).
+negations:
+  en:
+    - no pain
+    - not dizzy
+    - no dizziness
+    - no headache
+    - no rash
+    - no itching
+    - no nausea
+    - no vomiting
+    - no stomach upset
+    - no chest pain
+    - no side effects
+    - no problems
+    - never stopped
+    - didnt stop
+    - havent stopped
+    - didnt miss
+    - havent missed
+  hinglish:
+    - dard nahi
+    - koi dard nahi
+    - koi problem nahi
+    - koi dikkat nahi
+    - chakkar nahi aa raha
+    - chakkar nahi
+    - pet kharab nahi
+    - khujli nahi
+    - ulti nahi
+    - sar dard nahi
+    - band nahi kiya
+    - band nahi ki
+    - miss nahi kiya
+
+negation_cues:
+  en_before: ["no", "not", "never", "without", "dont", "didnt", "doesnt", "isnt", "arent", "wasnt", "havent", "hasnt", "zero"]
+  hinglish_after: ["nahi"]

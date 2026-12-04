@@ -31,13 +31,32 @@ TEMPLATES = {
         "en": "Thanks for being honest, that's useful for your doctor to know. If you'd like to talk to your doctor, just reply here.",
         "hinglish": "Sach batane ke liye shukriya, yeh aapke doctor ke liye kaam ki baat hai. Doctor se baat karni ho toh yahin reply karein.",
     },
-    "ack_problem": {
-        "en": "Sorry to hear that, thank you for telling us. We've noted it for your care team.",
-        "hinglish": "Yeh sunkar afsos hua, batane ke liye shukriya. Humne aapki care team ke liye note kar liya hai.",
-    },
     "ack_free_text": {
         "en": "Thanks, noted.",
         "hinglish": "Shukriya, note kar liya.",
+    },
+    # Sent after "I am having a problem". The reply 1/2/3 is read by handler.py.
+    "followup_problem": {
+        "en": "Sorry to hear that. How is it right now? Reply 1 if it's mild, 2 if you're worried, 3 if you want to talk to your doctor.",
+        "hinglish": "Yeh sunkar afsos hua. Abhi kaisa hai? Halka hai toh 1 bhejein, pareshani hai toh 2, doctor se baat karni hai toh 3.",
+    },
+    "followup_mild": {
+        "en": "Thanks for telling us. We've noted it for your care team. If anything changes, just reply here.",
+        "hinglish": "Batane ke liye shukriya. Humne aapki care team ke liye note kar liya hai. Kuch bhi badle toh yahin reply karein.",
+    },
+    # Sent whenever a flag is created (red flag, stopped, asked for a human).
+    "doctor_told": {
+        "en": "Thank you for telling us. Your doctor has been told and your care team will contact you soon. If it feels urgent, call 112 or go to the nearest hospital.",
+        "hinglish": "Batane ke liye shukriya. Aapke doctor ko bata diya gaya hai, aapki care team jaldi aapse sampark karegi. Agar emergency lage toh 112 par call karein ya nazdeeki hospital jaayein.",
+    },
+    # Sent at most once per check-in when a reply can't be classified.
+    "clarify": {
+        "en": "Thanks. Could you tell us a little more? For example: is it going fine, did you miss some days, or are you having a problem?",
+        "hinglish": "Shukriya. Thoda aur bata sakte hain? Jaise: sab theek chal raha hai, kuch din miss hue, ya koi problem ho rahi hai?",
+    },
+    "opt_out": {
+        "en": "You're unsubscribed and won't get any more check-in messages from us. You can still contact your doctor any time.",
+        "hinglish": "Aapko unsubscribe kar diya gaya hai, ab humse check-in messages nahi aayenge. Aap kabhi bhi apne doctor se sampark kar sakte hain.",
     },
 }
 
@@ -57,6 +76,17 @@ def render(key: str, language: str, **kwargs) -> str:
 def quick_replies(language: str) -> list[dict]:
     lang = language if language in LANGUAGES else "en"
     return [{"id": k, "text": v[lang]} for k, v in QUICK_REPLIES.items()]
+
+
+def template_key(body: str) -> str | None:
+    """Which fixed template (either language) produced this body, if any.
+
+    Only works for templates without placeholders, which is all the bot replies.
+    """
+    for key, versions in TEMPLATES.items():
+        if body in versions.values():
+            return key
+    return None
 
 
 def quick_reply_id(text: str) -> str | None:

@@ -101,6 +101,8 @@ async function sendReply(text) {
   if (!ok) return setStatus(data.detail || "Reply failed", "warn");
   await loadThread();
   await selectPatient(current.id);
+  if (data.flag_id) setStatus(`Flag #${data.flag_id} created: ${data.label} (${data.reason}). Doctor alerted.`, "warn");
+  else if (data.label) setStatus(`Classified: ${data.label}${data.reason ? ` (${data.reason})` : ""}.`, "ok");
 }
 
 $("patient-select").addEventListener("change", (e) => selectPatient(Number(e.target.value)));

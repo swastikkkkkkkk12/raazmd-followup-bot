@@ -45,11 +45,12 @@ def test_english_button_from_hinglish_patient_still_maps(seeded, client):
     assert r.json()["reply"]["body"] == messages.render("ack_missed", "hinglish")
 
 
-def test_free_text_gets_thanks_noted(seeded, client):
+def test_unclear_free_text_gets_clarifying_question(seeded, client):
     p = patient(seeded, "en")
     r = client.post("/api/webhook/reply", json={"patient_id": p.id, "text": "feeling a bit tired today"})
-    assert r.json()["template"] == "ack_free_text"
-    assert r.json()["reply"]["body"] == "Thanks, noted."
+    assert r.json()["label"] == "unclear"
+    assert r.json()["template"] == "clarify"
+    assert r.json()["reply"]["body"] == messages.render("clarify", "en")
     seeded.expire_all()
     assert thread(seeded, p.id)[-2].body == "feeling a bit tired today"
 
@@ -58,7 +59,7 @@ def test_language_switch_changes_templates(seeded, client):
     p = patient(seeded, "en")
     assert client.post(f"/api/patients/{p.id}/language", json={"language": "hinglish"}).status_code == 200
     r = client.post("/api/webhook/reply", json={"patient_id": p.id, "text": "ok"})
-    assert r.json()["reply"]["body"] == messages.render("ack_free_text", "hinglish")
+    assert r.json()["reply"]["body"] == messages.render("ack_going_well", "hinglish")
     assert client.post(f"/api/patients/{p.id}/language", json={"language": "fr"}).status_code == 422
 
 
