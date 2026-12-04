@@ -6,8 +6,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session
 
-from app.api import patients, webhook
-from app import scheduler
+from app import health, scheduler
+from app.api import admin, patients, webhook
 from app.db import engine, init_db
 
 BASE = Path(__file__).parent
@@ -19,12 +19,14 @@ async def lifespan(app: FastAPI):
     init_db()
     with Session(engine) as session:
         scheduler.sweep(session, scheduler.now())
+    app.state.llm_warm_up = health.start_warm_up()  # background; never blocks startup
     yield
 
 
 app = FastAPI(title="RaazMD follow-up bot (mock)", lifespan=lifespan)
 app.include_router(patients.router)
 app.include_router(webhook.router)
+app.include_router(admin.router)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
 

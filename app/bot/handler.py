@@ -4,9 +4,12 @@
 2. Quick replies: "Going well" = ok, "I missed a few days" = missed,
    "I am having a problem" = follow-up question (1 mild, 2 worried, 3 talk to doctor).
    A reply of 2 or 3 to that question creates a flag.
-3. Anything else goes through classify.py (rules first, LLM only when enabled).
+3. Anything else goes through classify.py (rules first, LLM only when enabled and
+   the rules say unclear). An LLM timeout or error writes SystemEvent(llm_down) and the
+   rules result stands; a later successful call writes llm_recovered.
 4. red_flag / stopped / asked_human create a Flag and get the "doctor has been told"
    template. unclear gets the clarifying template once per check-in.
+5. While the LLM is enabled but down or killed, every flag gets source "rules_only".
 
 Every reply the patient sees is a fixed template from messages.py.
 """
@@ -16,9 +19,9 @@ from datetime import datetime
 
 from sqlmodel import Session, select
 
-from app import scheduler
+from app import health, scheduler
 from app.bot import classify, messages
-from app.models import Checkin, Flag, Message, Patient, Prescription, SystemEvent
+from app.models import Checkin, Flag, Message, Patient, Prescription
 
 QUICK_LABEL = {"going_well": "ok", "missed": "missed"}
 ACK_FOR_LABEL = {"ok": "ack_going_well", "missed": "ack_missed"}
@@ -91,8 +94,10 @@ def handle_reply(session: Session, patient: Patient, text: str, at: datetime) ->
     else:
         c = classify.classify(text)
         label, reason, source = c["label"], c["reason"], c["source"]
-        if c["llm_error"]:
-            session.add(SystemEvent(kind="llm_down", detail=c["llm_error"], created_at=at))
+        if c["llm"] == "down":
+            health.record_llm(session, False, c["llm_detail"])
+        elif c["llm"] in ("ok", "invalid"):
+            health.record_llm(session, True)  # Ollama answered, so it is up
         if label in classify.FLAG_LABELS:
             template = "doctor_told"
         elif label in ACK_FOR_LABEL:
@@ -104,6 +109,8 @@ def handle_reply(session: Session, patient: Patient, text: str, at: datetime) ->
 
     flag = None
     if label in classify.FLAG_LABELS:
+        if source == "rules" and health.llm_degraded(session):
+            source = "rules_only"
         flag = Flag(patient_id=patient.id, message_id=inbound.id, category=label,
                     source=source, reason=reason or "", created_at=at)
         session.add(flag)

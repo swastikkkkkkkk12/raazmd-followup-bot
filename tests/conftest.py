@@ -48,3 +48,28 @@ def clock(monkeypatch):
 def seeded(session, clock):
     seed(session, now=NOON)
     return session
+
+
+import httpx  # noqa: E402
+
+from app import health  # noqa: E402
+from app.bot import llm  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def no_real_ollama(monkeypatch):
+    """No test may reach a real Ollama: every HTTP call goes to this guard unless a
+    test installs its own mock, and the test fails if the guard was ever hit."""
+    hits = []
+
+    def guard(request):
+        hits.append(str(request.url))
+        return httpx.Response(599, json={"error": "network blocked in tests"})
+
+    monkeypatch.setattr(llm, "TRANSPORT", httpx.MockTransport(guard))
+    monkeypatch.setenv("OLLAMA_URL", "http://ollama.test:11434")
+    monkeypatch.delenv("OLLAMA_MODEL", raising=False)
+    health.set_kill_switch(False)
+    yield
+    health.set_kill_switch(False)
+    assert not hits, f"test made a real HTTP call: {hits}"
