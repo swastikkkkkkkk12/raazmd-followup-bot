@@ -10,13 +10,14 @@ make seed      # resets raaz.db: 30 mock patients, 14 days of history
 make run       # http://localhost:8000  (chat page: /chat)
 make test      # pytest
 make check     # pytest on a throwaway DB, ends with one PASS/FAIL line
+make eval      # eval/eval.csv -> table + eval/results.json (uses local Ollama if running)
 ```
 
 Check-ins are blocked during quiet hours (22:00 to 08:00 IST), as designed. To demo at night, pin the clock: `RAAZ_FAKE_TIME=14:00 make run`.
 
 ## Status
 
-Built so far: Phase 0 (skeleton), Phase 1 (core loop and seed data) and Phase 2 (rules, reply pipeline, flags, opt-out), plus the optional Ollama LLM classifier. Eval, doctor screen and dashboard come in later phases (see `PLAN.md`). After pulling Phase 2, run `make install` again (adds rapidfuzz and PyYAML).
+Built so far: Phase 0 (skeleton), Phase 1 (core loop and seed data) and Phase 2 (rules, reply pipeline, flags, opt-out), plus the optional Ollama LLM classifier, and Phase 3 (eval). Eval, doctor screen and dashboard come in later phases (see `PLAN.md`). After pulling Phase 2, run `make install` again (adds rapidfuzz and PyYAML).
 
 ## Decisions so far
 
@@ -36,6 +37,7 @@ Built so far: Phase 0 (skeleton), Phase 1 (core loop and seed data) and Phase 2 
 - **Time:** all timestamps are naive IST (Asia/Kolkata) datetimes.
 - **Seed** (`app/seed.py`, deterministic): 15 English and 15 Hinglish patients, fake masked numbers (`+91 98xxx xx210`), plans named only "Plan A/B/C", no medicine names, no flags. Two patients have no consent and two have opted out, so the blocks can be shown. A reply is only marked missed once it is more than 24 h overdue.
 - An inbound reply links to the latest check-in still waiting for a reply, which then moves to `replied`.
+- **Eval (Phase 3).** `eval/eval.csv` has 40 hand-reviewed rows (en 13, hinglish 13, mixed 14; 30 dev, 10 holdout; 16 red_flag/stopped, 16 ok/missed, 8 ambiguous labelled `unclear`). `eval/run_eval.py` runs `rules_only` and `rules_plus_ollama` (the production path, real local Ollama; reported as `not_available` if Ollama or the model is missing, or with `--no-llm`). A "flag" is red_flag, stopped or asked_human. Reported per mode for all, dev, holdout, en, hinglish, mixed: precision, recall, `false_alarm_share` = FP / (TP + FP) = 1 - precision, `false_positive_rate` = FP / (FP + TN), label accuracy, a 6x6 confusion matrix, and median LLM latency (warm-up excluded). Formulas are printed with the table and stored in `results.json`, along with every row's prediction. The rules were not changed after seeing the eval rows. The holdout is 10 rows, so one row moves recall there by 0.25.
 
 ## API (so far)
 

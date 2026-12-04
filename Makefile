@@ -1,6 +1,6 @@
 PY := $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python3)
 
-.PHONY: install run seed test check
+.PHONY: install run seed test check eval
 
 install:
 	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -10,6 +10,10 @@ run:
 
 seed:
 	$(PY) -m app.seed
+
+# Rules-only and rules+Ollama (real local Ollama if running) on eval/eval.csv -> eval/results.json
+eval:
+	@set -a; [ -f .env ] && . ./.env; set +a; $(PY) eval/run_eval.py
 
 test:
 	$(PY) -m pytest -q

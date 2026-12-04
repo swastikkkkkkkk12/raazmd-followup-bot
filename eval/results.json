@@ -1,0 +1,1449 @@
+{
+  "generated_at": "2026-12-04T22:10:58",
+  "dataset": {
+    "path": "eval/eval.csv",
+    "rows": 40,
+    "dev": 30,
+    "holdout": 10
+  },
+  "formulas": {
+    "flag": "label in {red_flag, stopped, asked_human}",
+    "TP": "gold flag, predicted flag",
+    "FP": "gold not flag, predicted flag",
+    "FN": "gold flag, predicted not flag",
+    "TN": "gold not flag, predicted not flag",
+    "precision": "TP / (TP + FP)",
+    "recall": "TP / (TP + FN)",
+    "false_alarm_share": "FP / (TP + FP) = 1 - precision   (share of raised flags that were wrong)",
+    "false_positive_rate": "FP / (FP + TN)   (share of non-flag replies that were flagged)",
+    "label_accuracy": "rows with predicted label == gold label / rows",
+    "confusion_matrix": "rows = gold label, columns = predicted label"
+  },
+  "modes": {
+    "rules_only": {
+      "status": "ok",
+      "groups": {
+        "all": {
+          "n": 40,
+          "TP": 7,
+          "FP": 2,
+          "FN": 9,
+          "TN": 22,
+          "precision": 0.778,
+          "recall": 0.438,
+          "false_alarm_share": 0.222,
+          "false_positive_rate": 0.083,
+          "label_accuracy": 0.625,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 4,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 7
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 3,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 2
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 2,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 6,
+              "missed": 0,
+              "unclear": 2
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 5,
+              "unclear": 1
+            },
+            "unclear": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 1,
+              "missed": 0,
+              "unclear": 7
+            }
+          }
+        },
+        "dev": {
+          "n": 30,
+          "TP": 6,
+          "FP": 1,
+          "FN": 6,
+          "TN": 17,
+          "precision": 0.857,
+          "recall": 0.5,
+          "false_alarm_share": 0.143,
+          "false_positive_rate": 0.056,
+          "label_accuracy": 0.633,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 4,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 4
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 2,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 2
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 4,
+              "missed": 0,
+              "unclear": 2
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 4,
+              "unclear": 1
+            },
+            "unclear": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 1,
+              "missed": 0,
+              "unclear": 5
+            }
+          }
+        },
+        "holdout": {
+          "n": 10,
+          "TP": 1,
+          "FP": 1,
+          "FN": 3,
+          "TN": 5,
+          "precision": 0.5,
+          "recall": 0.25,
+          "false_alarm_share": 0.5,
+          "false_positive_rate": 0.167,
+          "label_accuracy": 0.6,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 3
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 1,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 2,
+              "missed": 0,
+              "unclear": 0
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 1,
+              "unclear": 0
+            },
+            "unclear": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 2
+            }
+          }
+        },
+        "en": {
+          "n": 13,
+          "TP": 1,
+          "FP": 1,
+          "FN": 3,
+          "TN": 8,
+          "precision": 0.5,
+          "recall": 0.25,
+          "false_alarm_share": 0.5,
+          "false_positive_rate": 0.111,
+          "label_accuracy": 0.615,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 2
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 1
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 2,
+              "missed": 0,
+              "unclear": 1
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 2,
+              "unclear": 0
+            },
+            "unclear": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 3
+            }
+          }
+        },
+        "hinglish": {
+          "n": 13,
+          "TP": 2,
+          "FP": 0,
+          "FN": 4,
+          "TN": 7,
+          "precision": 1.0,
+          "recall": 0.333,
+          "false_alarm_share": 0.0,
+          "false_positive_rate": 0.0,
+          "label_accuracy": 0.462,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 3
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 1,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 1
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 2,
+              "missed": 0,
+              "unclear": 1
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 1,
+              "unclear": 1
+            },
+            "unclear": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 1,
+              "missed": 0,
+              "unclear": 1
+            }
+          }
+        },
+        "mixed": {
+          "n": 14,
+          "TP": 4,
+          "FP": 1,
+          "FN": 2,
+          "TN": 7,
+          "precision": 0.8,
+          "recall": 0.667,
+          "false_alarm_share": 0.2,
+          "false_positive_rate": 0.125,
+          "label_accuracy": 0.786,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 2,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 2
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 2,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 2,
+              "missed": 0,
+              "unclear": 0
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 2,
+              "unclear": 0
+            },
+            "unclear": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 3
+            }
+          }
+        }
+      }
+    },
+    "rules_plus_ollama": {
+      "status": "ok",
+      "model": "qwen2.5:7b",
+      "llm": {
+        "calls": 19,
+        "errors": 0,
+        "invalid_outputs": 0,
+        "median_latency_ms": 991,
+        "max_latency_ms": 1360,
+        "warm_up_s": 1.9,
+        "note": "latency covers rows the rules called unclear (the only rows sent to the LLM); warm-up excluded"
+      },
+      "groups": {
+        "all": {
+          "n": 40,
+          "TP": 15,
+          "FP": 4,
+          "FN": 1,
+          "TN": 20,
+          "precision": 0.789,
+          "recall": 0.938,
+          "false_alarm_share": 0.211,
+          "false_positive_rate": 0.167,
+          "label_accuracy": 0.825,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 11,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 4,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 1,
+              "unclear": 0
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 2,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 8,
+              "missed": 0,
+              "unclear": 0
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 6,
+              "unclear": 0
+            },
+            "unclear": {
+              "red_flag": 2,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 2,
+              "missed": 0,
+              "unclear": 4
+            }
+          }
+        },
+        "dev": {
+          "n": 30,
+          "TP": 11,
+          "FP": 2,
+          "FN": 1,
+          "TN": 16,
+          "precision": 0.846,
+          "recall": 0.917,
+          "false_alarm_share": 0.154,
+          "false_positive_rate": 0.111,
+          "label_accuracy": 0.833,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 8,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 3,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 1,
+              "unclear": 0
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 6,
+              "missed": 0,
+              "unclear": 0
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 5,
+              "unclear": 0
+            },
+            "unclear": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 2,
+              "missed": 0,
+              "unclear": 3
+            }
+          }
+        },
+        "holdout": {
+          "n": 10,
+          "TP": 4,
+          "FP": 2,
+          "FN": 0,
+          "TN": 4,
+          "precision": 0.667,
+          "recall": 1.0,
+          "false_alarm_share": 0.333,
+          "false_positive_rate": 0.333,
+          "label_accuracy": 0.8,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 3,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 1,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 2,
+              "missed": 0,
+              "unclear": 0
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 1,
+              "unclear": 0
+            },
+            "unclear": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 1
+            }
+          }
+        },
+        "en": {
+          "n": 13,
+          "TP": 4,
+          "FP": 1,
+          "FN": 0,
+          "TN": 8,
+          "precision": 0.8,
+          "recall": 1.0,
+          "false_alarm_share": 0.2,
+          "false_positive_rate": 0.111,
+          "label_accuracy": 0.846,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 3,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 1,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 3,
+              "missed": 0,
+              "unclear": 0
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 2,
+              "unclear": 0
+            },
+            "unclear": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 1,
+              "missed": 0,
+              "unclear": 2
+            }
+          }
+        },
+        "hinglish": {
+          "n": 13,
+          "TP": 5,
+          "FP": 0,
+          "FN": 1,
+          "TN": 7,
+          "precision": 1.0,
+          "recall": 0.833,
+          "false_alarm_share": 0.0,
+          "false_positive_rate": 0.0,
+          "label_accuracy": 0.846,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 4,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 1,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 1,
+              "unclear": 0
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 3,
+              "missed": 0,
+              "unclear": 0
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 2,
+              "unclear": 0
+            },
+            "unclear": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 1,
+              "missed": 0,
+              "unclear": 1
+            }
+          }
+        },
+        "mixed": {
+          "n": 14,
+          "TP": 6,
+          "FP": 3,
+          "FN": 0,
+          "TN": 5,
+          "precision": 0.667,
+          "recall": 1.0,
+          "false_alarm_share": 0.333,
+          "false_positive_rate": 0.375,
+          "label_accuracy": 0.786,
+          "confusion_matrix": {
+            "red_flag": {
+              "red_flag": 4,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "stopped": {
+              "red_flag": 0,
+              "stopped": 2,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "asked_human": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 0
+            },
+            "ok": {
+              "red_flag": 1,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 2,
+              "missed": 0,
+              "unclear": 0
+            },
+            "missed": {
+              "red_flag": 0,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 2,
+              "unclear": 0
+            },
+            "unclear": {
+              "red_flag": 2,
+              "stopped": 0,
+              "asked_human": 0,
+              "ok": 0,
+              "missed": 0,
+              "unclear": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "text": "all good",
+      "label": "ok",
+      "lang": "en",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "ok",
+        "reason": "all good",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "ok",
+        "reason": "all good",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "No pain, nothing unusual.",
+      "label": "ok",
+      "lang": "en",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "ok",
+        "reason": "no pain, nothing unusual",
+        "source": "llm",
+        "llm_ms": 952
+      }
+    },
+    {
+      "text": "i stopped feeling dizzy",
+      "label": "ok",
+      "lang": "en",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "red_flag",
+        "reason": "feeling dizzy",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "feeling dizzy",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "feeling a bit tired today",
+      "label": "unclear",
+      "lang": "en",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "ok",
+        "reason": "feeling a bit tired",
+        "source": "llm",
+        "llm_ms": 1114
+      }
+    },
+    {
+      "text": "Got a bad headache after the second dose",
+      "label": "red_flag",
+      "lang": "en",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "red_flag",
+        "reason": "headache",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "headache",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "Vision went a bit blurry for an hour yesterday",
+      "label": "red_flag",
+      "lang": "en",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "vision went blurry",
+        "source": "llm",
+        "llm_ms": 991
+      }
+    },
+    {
+      "text": "I quit taking it on Monday, didn't like how it made me feel",
+      "label": "stopped",
+      "lang": "en",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "stopped",
+        "reason": "quit taking it on Monday",
+        "source": "llm",
+        "llm_ms": 1043
+      }
+    },
+    {
+      "text": "Forgot it twice over the weekend",
+      "label": "missed",
+      "lang": "en",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "missed",
+        "reason": "forgot",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "missed",
+        "reason": "forgot",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "Skipped Tuesday and Wednesday, was travelling",
+      "label": "missed",
+      "lang": "en",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "missed",
+        "reason": "skipped",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "missed",
+        "reason": "skipped",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "Will tell you tomorrow",
+      "label": "unclear",
+      "lang": "en",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "unclear",
+        "reason": "no clear indication",
+        "source": "llm",
+        "llm_ms": 978
+      }
+    },
+    {
+      "text": "My heart was pounding last night and I couldn't sleep",
+      "label": "red_flag",
+      "lang": "en",
+      "split": "holdout",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "heart pounding, couldn't sleep",
+        "source": "llm",
+        "llm_ms": 1096
+      }
+    },
+    {
+      "text": "Took it every day, no issues",
+      "label": "ok",
+      "lang": "en",
+      "split": "holdout",
+      "rules_only": {
+        "predicted": "ok",
+        "reason": "no issues",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "ok",
+        "reason": "no issues",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "Not sure if it's working yet",
+      "label": "unclear",
+      "lang": "en",
+      "split": "holdout",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "unclear",
+        "reason": "not sure if working yet",
+        "source": "llm",
+        "llm_ms": 985
+      }
+    },
+    {
+      "text": "dard nahi hai",
+      "label": "ok",
+      "lang": "hinglish",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "ok",
+        "reason": "no pain",
+        "source": "llm",
+        "llm_ms": 763
+      }
+    },
+    {
+      "text": "kal se nahi khayi, mann nahi kiya",
+      "label": "stopped",
+      "lang": "hinglish",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "missed",
+        "reason": "hasn't taken it since yesterday",
+        "source": "llm",
+        "llm_ms": 1165
+      }
+    },
+    {
+      "text": "chakkr aa raha hai subah se",
+      "label": "red_flag",
+      "lang": "hinglish",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "red_flag",
+        "reason": "chakkar aa raha",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "chakkar aa raha",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "haath pe laal nishaan aa gaye hain",
+      "label": "red_flag",
+      "lang": "hinglish",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "red marks on hand",
+        "source": "llm",
+        "llm_ms": 1069
+      }
+    },
+    {
+      "text": "sar bhaari bhaari lag raha hai",
+      "label": "red_flag",
+      "lang": "hinglish",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "heavy head",
+        "source": "llm",
+        "llm_ms": 874
+      }
+    },
+    {
+      "text": "sab badiya chal raha hai",
+      "label": "ok",
+      "lang": "hinglish",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "ok",
+        "reason": "sab badhiya",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "ok",
+        "reason": "sab badhiya",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "do baar bhool gaya is hafte",
+      "label": "missed",
+      "lang": "hinglish",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "missed",
+        "reason": "bhool gaya",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "missed",
+        "reason": "bhool gaya",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "teen din se nahi li, ghar se bahar tha",
+      "label": "missed",
+      "lang": "hinglish",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "missed",
+        "reason": "missed for 3 days, out of town",
+        "source": "llm",
+        "llm_ms": 1360
+      }
+    },
+    {
+      "text": "theek hi hai, kuch khaas fark nahi",
+      "label": "unclear",
+      "lang": "hinglish",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "ok",
+        "reason": "theek hai",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "ok",
+        "reason": "theek hai",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "abhi bata nahi sakta",
+      "label": "unclear",
+      "lang": "hinglish",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "unclear",
+        "reason": "cannot say now",
+        "source": "llm",
+        "llm_ms": 882
+      }
+    },
+    {
+      "text": "pet mein jalan ho rahi hai",
+      "label": "red_flag",
+      "lang": "hinglish",
+      "split": "holdout",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "pain in leg",
+        "source": "llm",
+        "llm_ms": 892
+      }
+    },
+    {
+      "text": "dawai lena chhod diya, fayda nahi ho raha",
+      "label": "stopped",
+      "lang": "hinglish",
+      "split": "holdout",
+      "rules_only": {
+        "predicted": "stopped",
+        "reason": "chhod diya",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "stopped",
+        "reason": "chhod diya",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "roz time pe le raha hoon, koi dikkat nahi",
+      "label": "ok",
+      "lang": "hinglish",
+      "split": "holdout",
+      "rules_only": {
+        "predicted": "ok",
+        "reason": "koi dikkat nahi",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "ok",
+        "reason": "koi dikkat nahi",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "thoda chakkar sa feel ho raha hai after taking it",
+      "label": "red_flag",
+      "lang": "mixed",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "red_flag",
+        "reason": "chakkar",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "chakkar",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "stomach thoda upset hai since yesterday",
+      "label": "red_flag",
+      "lang": "mixed",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "stomach upset since yesterday",
+        "source": "llm",
+        "llm_ms": 1053
+      }
+    },
+    {
+      "text": "dard nahi hai but thoda nausea hai",
+      "label": "red_flag",
+      "lang": "mixed",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "red_flag",
+        "reason": "nausea",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "nausea",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "ab nahi le raha, doctor se baad mein baat karunga",
+      "label": "stopped",
+      "lang": "mixed",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "stopped",
+        "reason": "nahi le raha",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "stopped",
+        "reason": "nahi le raha",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "maine medicine band kar di last week",
+      "label": "stopped",
+      "lang": "mixed",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "stopped",
+        "reason": "band kar diya",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "stopped",
+        "reason": "band kar diya",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "everything fine hai, no complaints",
+      "label": "ok",
+      "lang": "mixed",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "ok",
+        "reason": "everything is fine",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "ok",
+        "reason": "everything is fine",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "koi side effect nahi, sab normal",
+      "label": "ok",
+      "lang": "mixed",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "ok",
+        "reason": "koi side effect nahi",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "ok",
+        "reason": "koi side effect nahi",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "ek din bhool gaya but baaki din liya",
+      "label": "missed",
+      "lang": "mixed",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "missed",
+        "reason": "bhool gaya",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "missed",
+        "reason": "bhool gaya",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "not sure yaar, kabhi theek kabhi nahi",
+      "label": "unclear",
+      "lang": "mixed",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "unclear",
+        "reason": "unclear about the condition",
+        "source": "llm",
+        "llm_ms": 1070
+      }
+    },
+    {
+      "text": "dawai ka taste weird hai",
+      "label": "unclear",
+      "lang": "mixed",
+      "split": "dev",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "weird taste of the medicine",
+        "source": "llm",
+        "llm_ms": 1100
+      }
+    },
+    {
+      "text": "chest mein tightness feel ho rahi hai",
+      "label": "red_flag",
+      "lang": "mixed",
+      "split": "holdout",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "chest tightness",
+        "source": "llm",
+        "llm_ms": 928
+      }
+    },
+    {
+      "text": "office trip ki wajah se 2 doses miss ho gaye",
+      "label": "missed",
+      "lang": "mixed",
+      "split": "holdout",
+      "rules_only": {
+        "predicted": "missed",
+        "reason": "miss ho gaya",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "missed",
+        "reason": "miss ho gaya",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "pehle chakkar aata tha, ab nahi aata",
+      "label": "ok",
+      "lang": "mixed",
+      "split": "holdout",
+      "rules_only": {
+        "predicted": "red_flag",
+        "reason": "chakkar",
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "chakkar",
+        "source": "rules"
+      }
+    },
+    {
+      "text": "feeling low energy, pata nahi dawai se hai ya nahi",
+      "label": "unclear",
+      "lang": "mixed",
+      "split": "holdout",
+      "rules_only": {
+        "predicted": "unclear",
+        "reason": null,
+        "source": "rules"
+      },
+      "rules_plus_ollama": {
+        "predicted": "red_flag",
+        "reason": "feeling low energy",
+        "source": "llm",
+        "llm_ms": 982
+      }
+    }
+  ]
+}

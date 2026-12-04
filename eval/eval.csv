@@ -1,0 +1,41 @@
+text,label,lang,split
+all good,ok,en,dev
+"No pain, nothing unusual.",ok,en,dev
+i stopped feeling dizzy,ok,en,dev
+feeling a bit tired today,unclear,en,dev
+Got a bad headache after the second dose,red_flag,en,dev
+Vision went a bit blurry for an hour yesterday,red_flag,en,dev
+"I quit taking it on Monday, didn't like how it made me feel",stopped,en,dev
+Forgot it twice over the weekend,missed,en,dev
+"Skipped Tuesday and Wednesday, was travelling",missed,en,dev
+Will tell you tomorrow,unclear,en,dev
+My heart was pounding last night and I couldn't sleep,red_flag,en,holdout
+"Took it every day, no issues",ok,en,holdout
+Not sure if it's working yet,unclear,en,holdout
+dard nahi hai,ok,hinglish,dev
+"kal se nahi khayi, mann nahi kiya",stopped,hinglish,dev
+chakkr aa raha hai subah se,red_flag,hinglish,dev
+haath pe laal nishaan aa gaye hain,red_flag,hinglish,dev
+sar bhaari bhaari lag raha hai,red_flag,hinglish,dev
+sab badiya chal raha hai,ok,hinglish,dev
+do baar bhool gaya is hafte,missed,hinglish,dev
+"teen din se nahi li, ghar se bahar tha",missed,hinglish,dev
+"theek hi hai, kuch khaas fark nahi",unclear,hinglish,dev
+abhi bata nahi sakta,unclear,hinglish,dev
+pet mein jalan ho rahi hai,red_flag,hinglish,holdout
+"dawai lena chhod diya, fayda nahi ho raha",stopped,hinglish,holdout
+"roz time pe le raha hoon, koi dikkat nahi",ok,hinglish,holdout
+thoda chakkar sa feel ho raha hai after taking it,red_flag,mixed,dev
+stomach thoda upset hai since yesterday,red_flag,mixed,dev
+dard nahi hai but thoda nausea hai,red_flag,mixed,dev
+"ab nahi le raha, doctor se baad mein baat karunga",stopped,mixed,dev
+maine medicine band kar di last week,stopped,mixed,dev
+"everything fine hai, no complaints",ok,mixed,dev
+"koi side effect nahi, sab normal",ok,mixed,dev
+ek din bhool gaya but baaki din liya,missed,mixed,dev
+"not sure yaar, kabhi theek kabhi nahi",unclear,mixed,dev
+dawai ka taste weird hai,unclear,mixed,dev
+chest mein tightness feel ho rahi hai,red_flag,mixed,holdout
+office trip ki wajah se 2 doses miss ho gaye,missed,mixed,holdout
+"pehle chakkar aata tha, ab nahi aata",ok,mixed,holdout
+"feeling low energy, pata nahi dawai se hai ya nahi",unclear,mixed,holdout
