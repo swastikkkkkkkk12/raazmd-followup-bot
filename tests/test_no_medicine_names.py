@@ -24,7 +24,8 @@ BLOCKLIST = [
 PATTERN = re.compile(r"\b(" + "|".join(BLOCKLIST) + r")\b", re.IGNORECASE)
 
 SCANNED = [ROOT / "app/bot/messages.py", ROOT / "app/seed.py",
-           *sorted((ROOT / "app/templates").glob("*.html")), *sorted((ROOT / "app/static").glob("*.js"))]
+           *sorted((ROOT / "app/templates").glob("*.html")), *sorted((ROOT / "app/static").glob("*.js")),
+           *[ROOT / f for f in ("README.md", "ARCHITECTURE.md", "NOT_BUILT.md", "DEMO_SCRIPT.md")]]
 
 
 def test_source_files_have_no_medicine_names():

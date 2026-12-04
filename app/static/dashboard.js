@@ -29,7 +29,7 @@ function renderHealth(h) {
   if (h.sender === "down") down.push(h.send_fail_simulated ? "Sender failing (demo)" : "Sender had failures");
   const banner = $("banner");
   if (down.length) {
-    banner.className = "banner red";
+    banner.className = "banner alert";
     $("banner-title").textContent = down.join(" · ");
     const parts = [];
     if (h.llm === "down") parts.push("The bot keeps running on rules; new flags are marked rules-only.");
@@ -40,11 +40,11 @@ function renderHealth(h) {
     }
     $("banner-text").textContent = parts.join(" ");
   } else if (h.llm === "not_enabled") {
-    banner.className = "banner amber";
+    banner.className = "banner info";
     $("banner-title").textContent = "LLM: not enabled";
     $("banner-text").textContent = "The bot runs on rules only (LLM_PROVIDER=none). Sender ok.";
   } else {
-    banner.className = "banner green";
+    banner.className = "banner ok";
     $("banner-title").textContent = "All systems ok";
     $("banner-text").textContent = "LLM and sender are working.";
   }
@@ -93,6 +93,13 @@ function renderKpis(k) {
 
 function renderWeeks(weeks) {
   const labels = weeks.map((w) => `w/c ${new Date(w.week_start).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`);
+  const empty = weeks.every((w) => w.sent === 0);
+  $("weeks-empty").hidden = !empty;
+  $("weeks-chart").parentElement.hidden = empty;
+  if (empty) {
+    $("weeks-fallback").hidden = true;
+    return;
+  }
   if (typeof Chart === "undefined") {  // CDN unreachable: plain table instead
     $("weeks-chart").parentElement.hidden = true;
     const box = $("weeks-fallback");

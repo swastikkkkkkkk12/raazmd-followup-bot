@@ -151,10 +151,16 @@ def check_scenario(text: str, label: str, phrase: str | None, source: str) -> st
     return phrase
 
 
+# The patients DEMO_SCRIPT.md raises flags for live (Kunal C., Rajesh L., Rohan G., Varun J.,
+# Deepak C.) get no historical flag, so each new flag in the demo is easy to spot. This set seeds
+# cleanly at every time of day (checked every 15 min; the flags are placed relative to now).
+DEMO_PATIENT_IDS = {13, 21, 2, 14, 16}
+
+
 def _eligible(session: Session, language: str, used: set[int]) -> list[Patient]:
     return session.exec(select(Patient).where(
         Patient.language == language, Patient.consent == True, Patient.opted_out == False,  # noqa: E712
-        Patient.id.not_in(used)).order_by(Patient.id)).all()
+        Patient.id.not_in(used | DEMO_PATIENT_IDS)).order_by(Patient.id)).all()
 
 
 def _checkins(session: Session, patient_id: int) -> dict[str, Checkin]:

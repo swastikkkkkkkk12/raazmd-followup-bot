@@ -130,7 +130,8 @@ async function openFlag(id) {
   if (!ok) return;
   if (location.hash !== `#${id}`) history.replaceState(null, "", `#${id}`);
   render(data);
-  $("flag").scrollIntoView({ block: "start", behavior: "smooth" });
+  // phones show one pane at a time; on a laptop the detail is already beside the list
+  if (matchMedia("(max-width: 720px)").matches) $("flag").scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 const actionButtons = () => document.querySelectorAll("#actions button, #fa-choice button");
