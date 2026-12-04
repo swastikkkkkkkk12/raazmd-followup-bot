@@ -2,6 +2,15 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+# SQLite database and its side files (raaz.db holds the local demo data)
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+# local settings: keep real values out of git; .env.example is the template
 .env
+.env.*
+!.env.example
 .DS_Store
