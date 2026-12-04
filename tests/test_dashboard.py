@@ -33,17 +33,30 @@ def test_kpis_math_against_seed(seeded, client):
     assert k["replies"] == len(labels) and k["replies_ok"] == labels.count("ok")
     assert k["adherence"] == round(labels.count("ok") / len(labels), 3)
 
-    # the 13 seeded flags: 7 open; 6 actioned after 25, 95, 50, 130, 180, 240 min (4 real, 2 false alarms)
-    assert (k["open_flags"], k["actioned_flags"], k["real"], k["false_alarm"]) == (7, 6, 4, 2)
-    assert k["false_alarm_share"] == round(2 / 6, 3)
-    assert k["median_minutes_to_action"] == round(statistics.median([25, 95, 50, 130, 180, 240]))
+    # the 14 seeded flags: 8 open; 6 actioned after 25, 95, 180, 70, 40, 120 min (3 real, 3 false alarms)
+    assert (k["open_flags"], k["actioned_flags"], k["real"], k["false_alarm"]) == (8, 6, 3, 3)
+    assert k["median_minutes_to_action"] == round(statistics.median([25, 95, 180, 70, 40, 120]))
 
     weeks = k["checkins_by_week"]
     assert len(weeks) == 4 and weeks[-1]["week_start"] == "2026-11-30"  # NOON is Fri 4 Dec
     assert sum(w["sent"] for w in weeks) == sent  # all seeded history is within 4 weeks
     for w in weeks:
         assert w["sent"] == w["replied"] + w["missed"] + w["awaiting"]
-    assert k["formulas"]["false_alarm_share"] == "false alarms / actioned flags"
+    assert k["formulas"]["false_alarm_share"] == "false alarms / actioned flags with an outcome"
+
+
+def test_kpi_false_alarm_share_matches_seeded_actioned_flags(seeded, client):
+    actioned = seeded.exec(select(Flag).where(Flag.status == "actioned")).all()
+    with_outcome = [f for f in actioned if f.outcome is not None]
+    false_alarms = [f for f in with_outcome if f.outcome == "false_alarm"]
+    k = client.get("/api/kpis").json()
+    assert (k["false_alarm"], k["actioned_with_outcome"]) == (len(false_alarms), len(with_outcome)) == (3, 6)
+    assert k["false_alarm_share"] == round(len(false_alarms) / len(with_outcome), 3) == 0.5
+
+
+def test_dashboard_shows_the_negation_note(client):
+    html = client.get("/dashboard").text
+    assert "Rules flag negations like ‘ab nahi aata’ wrongly. See NOT_BUILT.md." in html
 
 
 def test_seeded_ordinary_replies_are_ok_or_missed(seeded):

@@ -78,7 +78,8 @@ function renderKpis(k) {
     tile("Open flags", num(k.open_flags), "waiting for a doctor"),
     tile("Actioned flags", num(k.actioned_flags), "called, messaged or false alarm"),
     tile("Real vs false alarm", `${k.real} / ${k.false_alarm}`, "doctor's verdict on actioned flags"),
-    tile("False alarm share", pct(k.false_alarm_share), "false alarms / actioned flags"),
+    tile("False alarm share", pct(k.false_alarm_share),
+      `${k.false_alarm} of ${k.actioned_with_outcome} actioned flags = ${pct(k.false_alarm_share)}`),
     tile("Median time to action", fmtMinutes(k.median_minutes_to_action), "flag raised → doctor acted"),
   );
   renderWeeks(k.checkins_by_week);

@@ -38,7 +38,7 @@ def test_checkin_history_has_sent_replied_missed(seeded):
 
 def test_historical_flags(seeded):
     flags = seeded.exec(select(Flag)).all()
-    assert len(flags) == 13
+    assert len(flags) == 14
     assert {f.status for f in flags} == {"open", "actioned"}
     actioned = [f for f in flags if f.status == "actioned"]
     assert {f.outcome for f in actioned} == {"real", "false_alarm"}
@@ -68,7 +68,7 @@ def test_seeded_no_reply_flags_match_checkins(seeded):
         rx = seeded.exec(select(Prescription).where(Prescription.patient_id == f.patient_id)).one()
         cks = {c.day_offset: c.status for c in seeded.exec(select(Checkin).where(Checkin.prescription_id == rx.id))}
         assert cks["2"] == cks["7"] == "missed"
-    assert {f.status for f in no_reply} == {"open", "actioned"}
+    assert {f.status for f in no_reply} == {"open"}
     from app import scheduler
     assert scheduler.sweep(seeded, NOON) == []  # the scheduler would not add duplicates
 
@@ -95,11 +95,11 @@ def test_english_and_hinglish_mix(seeded):
     from app.seed import FLAG_SCENARIOS
     lang_of = {text: lang for text, lang, *_ in FLAG_SCENARIOS}
     rows = _message_flags(seeded)
-    assert len(rows) == 11
+    assert len(rows) == 12
     for f, msg, p in rows:
         assert p.language == lang_of[msg.body]  # the patient's saved language matches the message
     english = [(f, m) for f, m, p in rows if p.language == "en"]
-    assert len(english) == 6  # about half of the 11 flagged messages
+    assert len(english) == 6  # half of the 12 flagged messages
     assert sum(f.status == "open" for f, _ in english) >= 3
     assert sum(f.status == "actioned" for f, _ in english) >= 2
     assert sum(p.language == "hinglish" for _, _, p in rows) >= 3
@@ -107,6 +107,31 @@ def test_english_and_hinglish_mix(seeded):
     assert {"I have been feeling dizzy since yesterday", "Stomach pain after taking it",
             "I stopped taking it, it is not working", "Can someone from the clinic call me?",
             "chest tightness since morning"} <= {m.body for _, m, _ in rows}
+
+
+def test_actioned_flags_real_and_false_alarms(seeded):
+    from app import scheduler
+    now = scheduler.now()
+    actioned = seeded.exec(select(Flag).where(Flag.status == "actioned")).all()
+    by_body = {seeded.get(Message, f.message_id).body: f for f in actioned if f.message_id}
+    assert sum(f.outcome == "real" for f in actioned) == 3
+    assert sum(f.outcome == "false_alarm" for f in actioned) == 3
+    for f in actioned:
+        assert f.action_type in ("called", "messaged")
+        assert f.created_at < f.actioned_at <= now
+        assert now - f.actioned_at <= timedelta(days=7)
+    assert len({(now - f.actioned_at).days for f in actioned}) >= 3  # spread over several days
+    expected = {
+        "I stopped feeling dizzy yesterday, much better now": ("red_flag", "rules", "false_alarm", "messaged", "en"),
+        "pehle chakkar aata tha, ab nahi aata": ("red_flag", "rules", "false_alarm", "called", "hinglish"),
+        "diet ke baare mein ek general question hai, kisi se pooch sakta hoon?":
+            ("asked_human", "llm", "false_alarm", "messaged", "hinglish"),
+        "chest tightness since morning": ("red_flag", "rules_only", "real", "called", "en"),
+    }
+    for body, (cat, source, outcome, action, lang) in expected.items():
+        f = by_body[body]
+        assert (f.category, f.source, f.outcome, f.action_type) == (cat, source, outcome, action), body
+        assert seeded.get(Patient, f.patient_id).language == lang
 
 
 def test_first_open_flag_is_an_english_red_flag(seeded, client):

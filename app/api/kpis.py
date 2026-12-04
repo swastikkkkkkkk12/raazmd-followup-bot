@@ -22,7 +22,7 @@ RESULTS_PATH = Path(__file__).resolve().parents[2] / "eval" / "results.json"
 FORMULAS = {
     "reply_rate": "replied check-ins / sent check-ins",
     "adherence": "replies labelled ok / all patient replies (STOP not counted)",
-    "false_alarm_share": "false alarms / actioned flags",
+    "false_alarm_share": "false alarms / actioned flags with an outcome",
     "median_minutes_to_action": "median of (actioned_at - created_at) over actioned flags",
 }
 
@@ -46,8 +46,9 @@ def compute(session: Session) -> dict:
 
     flags = session.exec(select(Flag)).all()
     actioned = [f for f in flags if f.status == "actioned"]
-    real = sum(f.outcome == "real" for f in actioned)
-    false_alarm = sum(f.outcome == "false_alarm" for f in actioned)
+    with_outcome = [f for f in actioned if f.outcome in ("real", "false_alarm")]
+    real = sum(f.outcome == "real" for f in with_outcome)
+    false_alarm = sum(f.outcome == "false_alarm" for f in with_outcome)
     minutes = [(f.actioned_at - f.created_at).total_seconds() / 60 for f in actioned]
 
     now = scheduler.now()
@@ -67,8 +68,8 @@ def compute(session: Session) -> dict:
         "replies_ok": labels.count("ok"),
         "open_flags": sum(f.status == "open" for f in flags),
         "actioned_flags": len(actioned),
-        "real": real, "false_alarm": false_alarm,
-        "false_alarm_share": _ratio(false_alarm, len(actioned)),
+        "real": real, "false_alarm": false_alarm, "actioned_with_outcome": len(with_outcome),
+        "false_alarm_share": _ratio(false_alarm, len(with_outcome)),
         "median_minutes_to_action": round(statistics.median(minutes)) if minutes else None,
         "checkins_by_week": weeks,
         "formulas": FORMULAS,

@@ -19,7 +19,7 @@ def test_doctor_page_serves(client):
 
 def test_open_list_is_urgent_first(seeded, client):
     data = client.get("/api/flags?status=open").json()
-    assert len(data) == 7 and all(f["status"] == "open" for f in data)
+    assert len(data) == 8 and all(f["status"] == "open" for f in data)
     cats = [f["category"] for f in data]
     order = {"red_flag": 0, "asked_human": 1, "stopped": 2, "no_reply": 3}
     assert cats == sorted(cats, key=order.get)
@@ -30,8 +30,17 @@ def test_actioned_list(seeded, client):
     data = client.get("/api/flags?status=actioned").json()
     assert len(data) == 6
     assert all(f["minutes_to_action"] > 0 for f in data)
-    assert client.get("/api/flags").json().__len__() == 13
+    assert client.get("/api/flags").json().__len__() == 14
     assert client.get("/api/flags?status=bogus").status_code == 422
+
+
+def test_doctor_page_has_open_and_actioned_sections(client):
+    html = client.get("/doctor").text
+    assert 'id="flag-list"' in html and 'id="actioned-list"' in html
+    assert html.index('id="flag-list"') < html.index('id="actioned-list"')  # actioned below open
+    js = client.get("/static/doctor.js").text
+    for words in ('"Called"', '"Messaged"', '"Real"', '"False alarm"'):
+        assert words in js  # outcome chips carry words, not only colour
 
 
 def test_detail_has_everything_for_a_10_second_read(seeded, client):

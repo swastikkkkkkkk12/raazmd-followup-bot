@@ -1,5 +1,4 @@
 const $ = (id) => document.getElementById(id);
-let status = "open";
 let flags = [];
 let currentId = null;
 
@@ -29,38 +28,69 @@ const fmtTime = (iso) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const fmtMinutes = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`);
 
+const ACTION_WORD = { called: "Called", messaged: "Messaged" };
+// outcome chips carry their words, not only a colour
+const OUTCOME = { real: { text: "Real", cls: "real" }, false_alarm: { text: "False alarm", cls: "false-alarm" } };
+const actionWord = (f) => ACTION_WORD[f.action_type] || "No contact";
+
 function actionText(f) {
-  const a = f.outcome === "false_alarm" ? "False alarm" : f.action_type === "called" ? "Called" : "Messaged";
-  return `${a} · ${fmtMinutes(f.minutes_to_action)} after the flag`;
+  return `${actionWord(f)} · ${OUTCOME[f.outcome].text} · ${fmtMinutes(f.minutes_to_action)} after the flag`;
+}
+
+function chip(text, cls) {
+  const c = document.createElement("span");
+  c.className = `chip-sm ${cls}`;
+  c.textContent = text;
+  return c;
+}
+
+function span(cls, text) {
+  const s = document.createElement("span");
+  s.className = cls;
+  if (text !== undefined) s.textContent = text;
+  return s;
+}
+
+function flagButton(f) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = `flag-item cat-${f.category}`;
+  b.dataset.id = f.id;
+  b.setAttribute("aria-current", String(f.id === currentId));
+  const said = f.reply ? `“${f.reply}”` : f.why;
+  if (f.status === "open") {
+    b.append(span("fi-top", `${f.category_text} · ${f.patient.name}`),
+      span("fi-sub", `${said} · ${ago(f.created_at)}`));
+  } else {
+    const top = span("fi-top");
+    top.append(chip(f.category_text, `cat-${f.category}`), document.createTextNode(f.patient.name));
+    const meta = span("fi-meta");
+    const o = OUTCOME[f.outcome];
+    meta.append(document.createTextNode(`${actionWord(f)} · ${ago(f.actioned_at)}`), chip(o.text, `outcome ${o.cls}`));
+    b.append(top, span("fi-sub", said), meta);
+  }
+  b.onclick = () => openFlag(f.id);
+  return b;
+}
+
+function fillList(listId, emptyId, items) {
+  const list = $(listId);
+  list.innerHTML = "";
+  $(emptyId).hidden = items.length > 0;
+  for (const f of items) {
+    const li = document.createElement("li");
+    li.appendChild(flagButton(f));
+    list.appendChild(li);
+  }
 }
 
 async function loadList() {
-  const { data } = await api(`/api/flags?status=${status}`);
-  flags = data;
-  if (status === "open") $("open-count").textContent = `(${data.length})`;
-  const list = $("flag-list");
-  list.innerHTML = "";
-  $("list-empty").hidden = data.length > 0;
-  $("list-empty").textContent = status === "open" ? "No open flags. Nothing needs you right now." : "No actioned flags yet.";
-  for (const f of data) {
-    const li = document.createElement("li");
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = `flag-item cat-${f.category}`;
-    b.setAttribute("aria-current", String(f.id === currentId));
-    const top = document.createElement("span");
-    top.className = "fi-top";
-    top.textContent = `${f.category_text} · ${f.patient.name}`;
-    const sub = document.createElement("span");
-    sub.className = "fi-sub";
-    sub.textContent = f.status === "open"
-      ? `${f.reply ? `“${f.reply}”` : f.why} · ${ago(f.created_at)}`
-      : actionText(f);
-    b.append(top, sub);
-    b.onclick = () => openFlag(f.id);
-    li.appendChild(b);
-    list.appendChild(li);
-  }
+  const [open, done] = await Promise.all([api("/api/flags?status=open"), api("/api/flags?status=actioned")]);
+  flags = [...open.data, ...done.data];
+  $("open-count").textContent = `(${open.data.length})`;
+  $("actioned-count").textContent = `(${done.data.length})`;
+  fillList("flag-list", "list-empty", open.data);
+  fillList("actioned-list", "actioned-empty", done.data);
 }
 
 function render(f) {
@@ -95,8 +125,8 @@ function render(f) {
     div.appendChild(t);
     thread.appendChild(div);
   }
-  document.querySelectorAll(".flag-item").forEach((el, i) =>
-    el.setAttribute("aria-current", String(flags[i] && flags[i].id === f.id)));
+  document.querySelectorAll(".flag-item").forEach((el) =>
+    el.setAttribute("aria-current", String(Number(el.dataset.id) === f.id)));
 }
 
 async function openFlag(id) {
@@ -129,13 +159,6 @@ function back() {
   history.replaceState(null, "", location.pathname);
 }
 
-document.querySelectorAll(".segmented button").forEach((b) =>
-  b.addEventListener("click", async () => {
-    status = b.dataset.status;
-    document.querySelectorAll(".segmented button").forEach((x) =>
-      x.setAttribute("aria-pressed", String(x === b)));
-    await loadList();
-  }));
 document.querySelectorAll("#actions button").forEach((b) =>
   b.addEventListener("click", () => act(b.dataset.action)));
 $("back").addEventListener("click", back);

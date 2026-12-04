@@ -7,12 +7,13 @@
       <h1>Doctor alerts</h1>
       <span class="mock-tag">mock data</span>
     </div>
-    <div class="segmented" role="group" aria-label="Which flags">
-      <button type="button" data-status="open" aria-pressed="true">Open <span id="open-count"></span></button>
-      <button type="button" data-status="actioned" aria-pressed="false">Actioned</button>
-    </div>
-    <ul id="flag-list" class="flag-list"></ul>
-    <p id="list-empty" class="empty" hidden></p>
+    <h2 class="list-title">Open <span id="open-count" class="muted"></span></h2>
+    <ul id="flag-list" class="flag-list" aria-label="Open flags"></ul>
+    <p id="list-empty" class="empty" hidden>No open flags. Nothing needs you right now.</p>
+
+    <h2 class="list-title actioned-title">Actioned <span id="actioned-count" class="muted"></span></h2>
+    <ul id="actioned-list" class="flag-list" aria-label="Actioned flags"></ul>
+    <p id="actioned-empty" class="empty" hidden>No actioned flags yet.</p>
   </section>
 
   <section class="card doc-detail" id="detail" aria-live="polite">

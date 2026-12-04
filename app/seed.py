@@ -1,4 +1,4 @@
-"""30 mock patients with 14 days of check-in history and 13 historical flags.
+"""30 mock patients with 14 days of check-in history and 14 historical flags.
 
 Everything here is fake: names, masked numbers, doctors. Plans are named
 "Plan A/B/C" only; no medicine names.
@@ -119,18 +119,24 @@ FLAG_SCENARIOS = [
     ("Can someone from the clinic call me?", "en", "asked_human", "call me", "rules", None, None, None),
     ("doctor se baat karni hai, dose ke baare mein", "hinglish", "asked_human", "doctor se baat karni hai",
      "rules", None, None, None),
-    # actioned
+    # actioned, all within the last 7 days: 3 real, 3 false alarms.
     ("chest tightness since morning", "en", "red_flag", "chest tightness", "rules_only", "real", "called", 25),
     ("I stopped taking it, it is not working", "en", "stopped", "stopped taking", "rules", "real", "messaged", 95),
-    ("I feel shaky and strange after each dose", "en", "red_flag", None, "llm", "false_alarm", None, 50),
-    ("itching thodi si hai, shayad mosquito bite hai", "hinglish", "red_flag", "itching", "rules",
-     "false_alarm", None, 130),
     ("dawai band kar di, budget ka issue hai", "hinglish", "stopped", "dawai band kar diya", "rules",
      "real", "messaged", 180),
+    # real false alarms of the rules: "stopped feeling dizzy" and a negation too far from "chakkar"
+    ("I stopped feeling dizzy yesterday, much better now", "en", "red_flag", "feeling dizzy", "rules",
+     "false_alarm", "messaged", 70),
+    ("pehle chakkar aata tha, ab nahi aata", "hinglish", "red_flag", "chakkar", "rules",
+     "false_alarm", "called", 40),
+    # a general question the LLM read as wanting a doctor
+    ("diet ke baare mein ek general question hai, kisi se pooch sakta hoon?", "hinglish", "asked_human", None,
+     "llm", "false_alarm", "messaged", 120),
 ]
-LLM_SEED_REASON = "shaky and unwell after each dose (mock LLM reason)"
+LLM_SEED_REASON = "wants to ask someone a question (mock LLM reason)"
 # no_reply flags: (patient language, outcome, action, minutes)
-NO_REPLY_SCENARIOS = [("en", None, None, None), ("en", "real", "messaged", 240)]
+NO_REPLY_SCENARIOS = [("en", None, None, None), ("en", None, None, None)]
+ACTIONED_WITHIN = timedelta(days=7)  # actioned flags are spread over the last 7 days
 REPLY_DELAY = timedelta(minutes=35)  # when a flagged reply is added to an unanswered check-in
 STANDALONE_DELAY = timedelta(hours=20)  # a message the patient sends later, on his own
 
@@ -211,7 +217,7 @@ def _reply_slots(session: Session, now: datetime, language: str, used: set[int])
 
 
 def seed_flags(session: Session, now: datetime) -> None:
-    """11 reply flags on seeded threads plus 2 no_reply flags (13 total)."""
+    """12 reply flags on seeded threads plus 2 no_reply flags (14 total)."""
     used: set[int] = set()
     flags = []
     for language, outcome, action, minutes in NO_REPLY_SCENARIOS:
@@ -223,14 +229,21 @@ def seed_flags(session: Session, now: datetime) -> None:
     session.flush()
 
     first_open_at = None
+    actioned_days: set[int] = set()
     for text, language, label, phrase, source, outcome, action, minutes in FLAG_SCENARIOS:
         reason = check_scenario(text, label, phrase, source)
         slots = _reply_slots(session, now, language, used)
         if outcome is None and label == "red_flag" and first_open_at is not None:
             slots = [sl for sl in slots if sl[0] < first_open_at]  # keep the first one newest
+        if outcome:  # acted on within the last 7 days, preferring a day not used yet
+            slots = [sl for sl in slots
+                     if sl[0] >= now - ACTIONED_WITHIN and sl[0] + timedelta(minutes=minutes) < now]
+            slots.sort(key=lambda sl: ((now - sl[0]).days in actioned_days, -sl[0].timestamp()))
         if not slots:
             raise RuntimeError(f"seed: no {language} patient left for {text!r}")
         at, patient, ck, inbound = slots[0]
+        if outcome:
+            actioned_days.add((now - at).days)
         if first_open_at is None:
             first_open_at = at
         if inbound is None:  # new message: an answer to an unanswered check-in, or standalone
