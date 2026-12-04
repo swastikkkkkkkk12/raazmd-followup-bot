@@ -59,6 +59,41 @@ def test_dashboard_shows_the_negation_note(client):
     assert "Rules flag negations like ‘ab nahi aata’ wrongly. See NOT_BUILT.md." in html
 
 
+def test_flags_per_day_against_seed(seeded, client):
+    k = client.get("/api/kpis").json()
+    days = k["flags_by_day"]
+    assert len(days) == 7 and days[-1]["date"] == NOON.date().isoformat()  # oldest first, today last
+    flags = seeded.exec(select(Flag)).all()
+    for d in days:
+        assert d["flags"] == sum(f.created_at.date().isoformat() == d["date"] for f in flags)
+    assert k["flags_today"] == days[-1]["flags"]
+    assert k["flags_per_day"] == round(sum(d["flags"] for d in days) / 7, 1)
+    assert k["flags_per_day"] > 0
+    assert "flags_per_day" in k["formulas"]
+
+
+def test_flags_per_day_counts_a_new_flag_today(seeded, client):
+    before = client.get("/api/kpis").json()
+    p = patient(seeded, "hinglish")
+    client.post("/api/webhook/reply", json={"patient_id": p.id, "text": "chakkar aa raha hai"})
+    after = client.get("/api/kpis").json()  # a reply clears the cache
+    assert after["flags_today"] == before["flags_today"] + 1
+
+
+def test_dashboard_has_retry_button_and_flags_per_day_tile(client):
+    html = client.get("/dashboard").text
+    assert 'id="retry-sends"' in html and "Retry failed sends" in html
+    js = client.get("/static/dashboard.js").text
+    assert "/api/admin/retry-sends" in js and '"Flags per day"' in js
+
+
+def test_doctor_screen_shows_system_alert(client):
+    html = client.get("/doctor").text
+    assert 'id="sys-alert"' in html and 'role="alert"' in html
+    js = client.get("/static/doctor.js").text
+    assert "/api/health" in js and "rules-only" in js
+
+
 def test_seeded_ordinary_replies_are_ok_or_missed(seeded):
     flagged = set(seeded.exec(select(Flag.message_id).where(Flag.message_id.is_not(None))).all())
     rows = seeded.exec(select(Message).where(Message.direction == "in")).all()
@@ -103,17 +138,20 @@ def test_indexes_present(client):
     assert ("status",) in cols("checkin")
 
 
-def test_upgrade_adds_label_column_and_indexes_to_old_db(tmp_path):
+def test_upgrade_adds_columns_and_indexes_to_old_db(tmp_path):
     old = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
     with old.begin() as c:
         c.exec_driver_sql("CREATE TABLE message (id INTEGER PRIMARY KEY, patient_id INTEGER, body VARCHAR)")
         c.exec_driver_sql("CREATE TABLE flag (id INTEGER PRIMARY KEY, status VARCHAR, created_at DATETIME)")
         c.exec_driver_sql("CREATE TABLE checkin (id INTEGER PRIMARY KEY, status VARCHAR)")
+        c.exec_driver_sql("CREATE TABLE systemevent (id INTEGER PRIMARY KEY, kind VARCHAR, detail VARCHAR, "
+                          "created_at DATETIME, resolved BOOLEAN)")
     upgrade(old)
     upgrade(old)  # safe to run twice
     insp = inspect(old)
     assert "label" in {c["name"] for c in insp.get_columns("message")}
     assert ("created_at",) in {tuple(ix["column_names"]) for ix in insp.get_indexes("flag")}
+    assert "patient_id" in {c["name"] for c in insp.get_columns("systemevent")}
 
 
 # --- /api/health -----------------------------------------------------------------
@@ -183,7 +221,8 @@ def test_send_fail_toggle_fails_sends_after_one_retry_and_recovers(seeded, clien
     p = patient(seeded, "en")
     out_before = len(seeded.exec(select(Message).where(Message.patient_id == p.id)).all())
 
-    assert client.post("/api/admin/send-fail-toggle").json() == {"send_fail_simulated": True, "sender": "down"}
+    r = client.post("/api/admin/send-fail-toggle").json()
+    assert r == {"send_fail_simulated": True, "sender": "down", "failed_sends": 0}
     r = client.post(f"/api/patients/{p.id}/checkin/send")
     assert r.status_code == 503 and r.json()["reason"] == "send_failed"
     assert "after 1 retry" in r.json()["message"]
@@ -191,14 +230,73 @@ def test_send_fail_toggle_fails_sends_after_one_retry_and_recovers(seeded, clien
     seeded.expire_all()
     [ev] = seeded.exec(select(SystemEvent).where(SystemEvent.kind == "send_failed")).all()
     assert "after 1 retry" in ev.detail and f"patient #{p.id}" in ev.detail and ev.resolved is False
+    assert ev.patient_id == p.id
     assert len(seeded.exec(select(Message).where(Message.patient_id == p.id)).all()) == out_before
 
-    assert client.post("/api/admin/send-fail-toggle").json() == {"send_fail_simulated": False, "sender": "ok"}
+    # a second failed try for the same patient updates the one open event
+    client.post(f"/api/patients/{p.id}/checkin/send")
+    seeded.expire_all()
+    assert len(seeded.exec(select(SystemEvent).where(SystemEvent.kind == "send_failed")).all()) == 1
+
+    # restoring the sender does not send by itself: the failure stays until retried
+    r = client.post("/api/admin/send-fail-toggle").json()
+    assert r == {"send_fail_simulated": False, "sender": "down", "failed_sends": 1}
+    h = client.get("/api/health").json()
+    assert (h["sender"], h["failed_sends"]) == ("down", 1)
+
+    r = client.post("/api/admin/retry-sends").json()
+    assert (r["retried"], r["sent"], r["still_failing"], r["sender"]) == (1, 1, 0, "ok")
     seeded.expire_all()
     kinds = [e.kind for e in seeded.exec(select(SystemEvent).order_by(SystemEvent.id))]
     assert kinds == ["send_failed", "send_recovered"]
     assert all(e.resolved for e in seeded.exec(select(SystemEvent)))
-    assert client.post(f"/api/patients/{p.id}/checkin/send").status_code == 200  # same check-in, now sent
+    assert len(seeded.exec(select(Message).where(Message.patient_id == p.id)).all()) == out_before + 1
+    assert client.get("/api/health").json()["failed_sends"] == 0
+
+
+def test_retry_while_sender_still_down_keeps_the_failure(seeded, client):
+    p = patient(seeded, "en")
+    client.post("/api/admin/send-fail-toggle")
+    client.post(f"/api/patients/{p.id}/checkin/send")
+    r = client.post("/api/admin/retry-sends").json()
+    assert (r["retried"], r["sent"], r["still_failing"], r["sender"]) == (1, 0, 1, "down")
+    assert r["results"] == [{"patient_id": p.id, "result": "send_failed"}]
+    seeded.expire_all()
+    assert len(seeded.exec(select(SystemEvent).where(SystemEvent.kind == "send_failed")).all()) == 1
+
+
+def test_retry_closes_failures_with_nothing_left_to_send(seeded, client):
+    p = patient(seeded, "en")
+    client.post("/api/admin/send-fail-toggle")
+    client.post(f"/api/patients/{p.id}/checkin/send")
+    client.post("/api/admin/send-fail-toggle")
+    client.post("/api/webhook/reply", json={"patient_id": p.id, "text": "STOP"})  # opted out meanwhile
+    r = client.post("/api/admin/retry-sends").json()
+    assert r["results"] == [{"patient_id": p.id, "result": "opted_out"}]
+    assert (r["still_failing"], r["sender"]) == (0, "ok")
+
+
+def test_next_successful_send_clears_that_patients_failure(seeded, client):
+    p = patient(seeded, "en")
+    client.post("/api/admin/send-fail-toggle")
+    client.post(f"/api/patients/{p.id}/checkin/send")
+    client.post("/api/admin/send-fail-toggle")
+    assert client.post(f"/api/patients/{p.id}/checkin/send").status_code == 200
+    h = client.get("/api/health").json()
+    assert (h["sender"], h["failed_sends"]) == ("ok", 0)
+
+
+def test_retry_with_nothing_failed(seeded, client):
+    r = client.post("/api/admin/retry-sends").json()
+    assert (r["retried"], r["sent"], r["still_failing"], r["sender"]) == (0, 0, 0, "ok")
+
+
+def test_old_send_failure_without_patient_is_cleared_by_retry(seeded, client):
+    seeded.add(SystemEvent(kind="send_failed", detail="old", created_at=NOON))
+    seeded.commit()
+    assert client.get("/api/health").json()["sender"] == "down"
+    r = client.post("/api/admin/retry-sends").json()
+    assert r["results"] == [{"patient_id": None, "result": "cleared"}] and r["sender"] == "ok"
 
 
 def test_retry_rescues_a_single_failure(seeded, client, monkeypatch):

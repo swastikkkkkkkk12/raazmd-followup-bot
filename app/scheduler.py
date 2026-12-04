@@ -94,12 +94,18 @@ def send_next_checkin(session: Session, patient: Patient, at: datetime) -> tuple
     try:
         sender.deliver_with_retry(patient.phone_masked, body)
     except sender.SendFailed as e:
-        session.add(SystemEvent(
-            kind="send_failed", created_at=at,
-            detail=f"check-in not sent after {sender.RETRIES} retry: patient #{patient.id}, "
-                   f"{_day_label(checkin.day_offset)} ({e})"))
+        detail = (f"check-in not sent after {sender.RETRIES} retry: patient #{patient.id}, "
+                  f"{_day_label(checkin.day_offset)} ({e})")
+        ev = open_send_failures(session, patient.id)
+        if ev:  # one open event per patient: a repeat failure updates it
+            ev[0].detail, ev[0].created_at = detail, at
+            session.add(ev[0])
+        else:
+            session.add(SystemEvent(kind="send_failed", created_at=at, detail=detail, patient_id=patient.id))
         session.commit()
         raise SendBlocked("send_failed")  # the check-in stays scheduled
+    resolve_send_failures(session, open_send_failures(session, patient.id), at,
+                          f"patient #{patient.id}: {_day_label(checkin.day_offset)} sent")
     msg = Message(patient_id=patient.id, checkin_id=checkin.id, direction="out", body=body, created_at=at)
     checkin.status = "sent"
     checkin.sent_at = at
@@ -109,6 +115,26 @@ def send_next_checkin(session: Session, patient: Patient, at: datetime) -> tuple
     session.refresh(checkin)
     session.refresh(msg)
     return checkin, msg
+
+
+def open_send_failures(session: Session, patient_id: int | None = None) -> list[SystemEvent]:
+    q = select(SystemEvent).where(SystemEvent.kind == "send_failed", SystemEvent.resolved == False)  # noqa: E712
+    if patient_id is not None:
+        q = q.where(SystemEvent.patient_id == patient_id)
+    return session.exec(q.order_by(SystemEvent.created_at)).all()
+
+
+def resolve_send_failures(session: Session, events: list[SystemEvent], at: datetime, detail: str) -> None:
+    """Mark send_failed events resolved; write send_recovered once none are left open."""
+    if not events:
+        return
+    for ev in events:
+        ev.resolved = True
+        session.add(ev)
+    session.flush()
+    if not open_send_failures(session):
+        session.add(SystemEvent(kind="send_recovered", detail=detail, created_at=at, resolved=True))
+    session.commit()
 
 
 def _day_label(day_offset: str) -> str:

@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Doctor alerts{% endblock %}
 {% block content %}
+<section id="sys-alert" class="banner red sys-alert" role="alert" hidden>
+  <strong id="sys-alert-title"></strong>
+  <span id="sys-alert-text" class="banner-text"></span>
+  <a href="/dashboard" class="sys-alert-link">Open dashboard</a>
+</section>
 <div class="doc-layout" id="doc-layout">
   <section class="card doc-list" aria-label="Flags">
     <div class="row-head">

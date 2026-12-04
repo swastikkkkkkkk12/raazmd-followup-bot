@@ -33,7 +33,11 @@ function renderHealth(h) {
     $("banner-title").textContent = down.join(" · ");
     const parts = [];
     if (h.llm === "down") parts.push("The bot keeps running on rules; new flags are marked rules-only.");
-    if (h.sender === "down") parts.push("Check-in sends fail after 1 retry and stay scheduled.");
+    if (h.sender === "down") {
+      const n = h.failed_sends;
+      parts.push(n ? `${n} check-in${n === 1 ? "" : "s"} not sent (each tried twice); still scheduled.`
+        : "Check-in sends fail after 1 retry and stay scheduled.");
+    }
     $("banner-text").textContent = parts.join(" ");
   } else if (h.llm === "not_enabled") {
     banner.className = "banner amber";
@@ -44,6 +48,7 @@ function renderHealth(h) {
     $("banner-title").textContent = "All systems ok";
     $("banner-text").textContent = "LLM and sender are working.";
   }
+  $("retry-box").hidden = !h.failed_sends;
   const list = $("events");
   list.innerHTML = "";
   if (!h.last_events.length) list.appendChild(el("li", "muted", "No system events yet."));
@@ -76,6 +81,7 @@ function renderKpis(k) {
     tile("Reply rate", pct(k.reply_rate), `${k.replied} replied / ${k.sent} sent check-ins`),
     tile("Adherence", pct(k.adherence), `${k.replies_ok} ok / ${k.replies} replies`),
     tile("Open flags", num(k.open_flags), "waiting for a doctor"),
+    tile("Flags per day", num(k.flags_per_day), `${k.flags_today} today · average of the last 7 days`),
     tile("Actioned flags", num(k.actioned_flags), "called or messaged"),
     tile("Real vs false alarm", `${k.real} / ${k.false_alarm}`, "doctor's verdict on actioned flags"),
     tile("False alarm share", pct(k.false_alarm_share),
@@ -202,9 +208,20 @@ $("llm-toggle").addEventListener("click", () =>
   toggle("/api/admin/llm-toggle", (d) => d.llm === "not_enabled"
     ? "Kill switch set, but the LLM is not enabled, so nothing changes."
     : d.llm_killed ? "LLM switched off: the bot runs on rules only." : `LLM restored (status: ${d.llm}).`));
+$("retry-sends").addEventListener("click", async () => {
+  $("retry-sends").disabled = true;
+  const { ok, data } = await api("/api/admin/retry-sends", { method: "POST" });
+  $("retry-sends").disabled = false;
+  $("retry-status").textContent = !ok ? "Retry could not run. Try again."
+    : data.still_failing ? `Sent ${data.sent} of ${data.retried}. ${data.still_failing} still failing: the sender is down.`
+    : `Sent ${data.sent} of ${data.retried}. All failed check-ins are out.`;
+  await refresh();
+});
 $("send-toggle").addEventListener("click", () =>
   toggle("/api/admin/send-fail-toggle", (d) => d.send_fail_simulated
-    ? "Sends now fail. Send a check-in from the Chat page to see it." : "Sends restored."));
+    ? "Sends now fail. Send a check-in from the Chat page to see it."
+    : d.failed_sends ? "Sender restored. Tap “Retry failed sends” in the banner to send what failed."
+    : "Sends restored."));
 
 (async () => {
   await refresh();

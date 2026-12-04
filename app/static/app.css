@@ -100,6 +100,13 @@ code { background: #eef2f2; padding: 1px 5px; border-radius: 4px; }
 .banner.green { background: #e8f4f1; border-color: var(--teal); color: #0b3f3d; }
 .banner-main { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .banner-text { font-size: 14px; }
+[hidden] { display: none !important; }
+.retry-status:empty { display: none; }
+.retry-status { margin: 6px 0 0; font-weight: 600; }
+.banner-retry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.banner-retry .btn { background: #fff; border-color: #b42318; color: #8a1c12; font-weight: 600; padding: 7px 12px; }
+.sys-alert { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.sys-alert-link { color: inherit; font-size: 14px; font-weight: 600; margin-left: auto; }
 .events { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
 .events li { overflow-wrap: anywhere; }
 .ev-kind { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #fff; border: 1px solid currentColor; }

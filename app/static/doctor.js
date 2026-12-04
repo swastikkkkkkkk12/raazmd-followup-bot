@@ -172,7 +172,30 @@ document.querySelectorAll("#fa-choice [data-fa]").forEach((b) =>
 $("fa-cancel").addEventListener("click", () => showFaChoice(false));
 $("back").addEventListener("click", back);
 
+// System alert: the doctor sees when the LLM or the sender is down.
+async function loadHealth() {
+  const { ok, data: h } = await api("/api/health");
+  if (!ok) return;
+  const titles = [];
+  const texts = [];
+  if (h.llm === "down") {
+    titles.push(h.llm_killed ? "LLM switched off (demo)" : "LLM down");
+    texts.push("The bot keeps flagging with rules; new flags carry a rules-only badge.");
+  }
+  if (h.sender === "down") {
+    titles.push(h.send_fail_simulated ? "Sender failing (demo)" : "Check-ins not sent");
+    texts.push(h.failed_sends
+      ? `${h.failed_sends} check-in${h.failed_sends === 1 ? "" : "s"} could not be sent. Patient replies still reach you.`
+      : "Check-ins may not go out. Patient replies still reach you.");
+  }
+  $("sys-alert").hidden = titles.length === 0;
+  $("sys-alert-title").textContent = titles.join(" · ");
+  $("sys-alert-text").textContent = texts.join(" ");
+}
+
 (async () => {
+  loadHealth();
+  setInterval(loadHealth, 10000);
   await loadList();
   const fromHash = Number(location.hash.slice(1));
   if (fromHash) await openFlag(fromHash);

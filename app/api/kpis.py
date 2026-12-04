@@ -24,7 +24,9 @@ FORMULAS = {
     "adherence": "replies labelled ok / all patient replies (STOP not counted)",
     "false_alarm_share": "false alarms / actioned flags with an outcome",
     "median_minutes_to_action": "median of (actioned_at - created_at) over actioned flags",
+    "flags_per_day": "flags created in the last 7 days (today included) / 7",
 }
+FLAG_DAYS = 7
 
 
 def clear_cache() -> None:
@@ -62,6 +64,14 @@ def compute(session: Session) -> dict:
                       "replied": rows.count("replied"), "missed": rows.count("missed"),
                       "awaiting": rows.count("sent")})
 
+    today = now.date()
+    days = [today - timedelta(days=i) for i in range(FLAG_DAYS - 1, -1, -1)]
+    per_day = {d: 0 for d in days}
+    for f in flags:
+        if f.created_at.date() in per_day:
+            per_day[f.created_at.date()] += 1
+    flags_by_day = [{"date": d.isoformat(), "flags": n} for d, n in per_day.items()]
+
     return {
         "reply_rate": _ratio(replied, sent), "replied": replied, "sent": sent,
         "adherence": _ratio(labels.count("ok"), len(labels)), "replies": len(labels),
@@ -72,6 +82,9 @@ def compute(session: Session) -> dict:
         "false_alarm_share": _ratio(false_alarm, len(with_outcome)),
         "median_minutes_to_action": round(statistics.median(minutes)) if minutes else None,
         "checkins_by_week": weeks,
+        "flags_by_day": flags_by_day,
+        "flags_today": per_day[today],
+        "flags_per_day": round(sum(per_day.values()) / FLAG_DAYS, 1),
         "formulas": FORMULAS,
         "computed_at": now.isoformat(),
         "cache_seconds": CACHE_SECONDS,

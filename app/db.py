@@ -34,6 +34,9 @@ def upgrade(eng) -> None:
         columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(message)")}
         if columns and "label" not in columns:
             conn.exec_driver_sql("ALTER TABLE message ADD COLUMN label VARCHAR")
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(systemevent)")}
+        if columns and "patient_id" not in columns:
+            conn.exec_driver_sql("ALTER TABLE systemevent ADD COLUMN patient_id INTEGER")
         for name, target in INDEXES.items():
             conn.exec_driver_sql(f"CREATE INDEX IF NOT EXISTS {name} ON {target}")
 

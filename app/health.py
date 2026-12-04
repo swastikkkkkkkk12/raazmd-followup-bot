@@ -15,7 +15,7 @@ from sqlmodel import Session, select
 from app import scheduler, sender
 from app.bot import llm
 from app.db import engine
-from app.models import SystemEvent
+from app.models import Patient, SystemEvent
 
 log = logging.getLogger(__name__)
 TAGS_TIMEOUT = 5.0
@@ -107,25 +107,45 @@ def reset_llm_check_timer() -> None:
 
 
 def sender_status(session: Session) -> str:
-    """down while the fail switch is on or a send_failed event is unresolved."""
+    """down while the fail switch is on or a check-in send failed and was not retried yet."""
     if sender.fail_switch_on():
         return "down"
-    open_fail = session.exec(
-        select(SystemEvent).where(SystemEvent.kind == "send_failed", SystemEvent.resolved == False)  # noqa: E712
-    ).first()
-    return "down" if open_fail else "ok"
+    return "down" if scheduler.open_send_failures(session) else "ok"
 
 
 def set_send_fail(session: Session, on: bool) -> None:
+    """Demo switch only. Check-ins that failed stay listed until they are retried (or the
+    patient's next send succeeds): restoring the sender does not send them by itself."""
     sender.set_fail_switch(on)
-    if not on:
-        for ev in session.exec(select(SystemEvent).where(SystemEvent.kind == "send_failed",
-                                                        SystemEvent.resolved == False)):  # noqa: E712
-            ev.resolved = True
-            session.add(ev)
-        session.add(SystemEvent(kind="send_recovered", detail="sends restored", created_at=scheduler.now(),
-                                resolved=True))
-        session.commit()
+
+
+RETRY_SKIP = {"opted_out", "no_consent", "nothing_due"}  # nothing left to send: close the event
+
+
+def retry_failed_sends(session: Session) -> dict:
+    """Send again every check-in whose send failed. Each try uses the usual 1 retry."""
+    at = scheduler.now()
+    results = []
+    for ev in scheduler.open_send_failures(session):
+        if ev.resolved:  # closed by an earlier send in this loop
+            continue
+        if ev.patient_id is None or session.get(Patient, ev.patient_id) is None:
+            if not sender.fail_switch_on():  # older event with no patient: nothing to resend
+                scheduler.resolve_send_failures(session, [ev], at, "old send failure cleared")
+            results.append({"patient_id": None, "result": "cleared" if not sender.fail_switch_on() else "failed"})
+            continue
+        patient = session.get(Patient, ev.patient_id)
+        try:
+            scheduler.send_next_checkin(session, patient, at)
+            results.append({"patient_id": patient.id, "result": "sent"})
+        except scheduler.SendBlocked as e:
+            if e.reason in RETRY_SKIP:
+                scheduler.resolve_send_failures(session, [ev], at, f"patient #{patient.id}: {e.reason}, not resent")
+            results.append({"patient_id": patient.id, "result": e.reason})
+        session.refresh(ev)
+    sent = sum(r["result"] == "sent" for r in results)
+    return {"retried": len(results), "sent": sent, "still_failing": len(scheduler.open_send_failures(session)),
+            "results": results, "sender": sender_status(session)}
 
 
 def last_events(session: Session, n: int = 5) -> list[SystemEvent]:

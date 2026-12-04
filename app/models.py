@@ -68,3 +68,4 @@ class SystemEvent(SQLModel, table=True):
     detail: str
     created_at: NaiveDatetime
     resolved: bool = False
+    patient_id: Optional[int] = None  # send_failed: whose check-in to retry
