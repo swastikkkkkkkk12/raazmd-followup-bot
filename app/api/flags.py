@@ -29,8 +29,10 @@ NEXT_STEP = {
     "stopped": "Call him today",
     "no_reply": "Check in by message",
 }
-# Each doctor button maps to one (action_type, outcome) pair.
-ACTIONS = {("called", "real"), ("messaged", "real"), (None, "false_alarm")}
+# A new action records how the doctor reached the patient and the verdict, real or false alarm.
+# Older rows may have a false alarm with no action_type; they stay valid and show as "No contact".
+ACTION_TYPES = ("called", "messaged")
+OUTCOMES = ("real", "false_alarm")
 
 
 def why_flagged(flag: Flag) -> str:
@@ -117,15 +119,15 @@ def flag_detail(flag_id: int, session: Session = Depends(get_session)):
 
 
 class ActionIn(BaseModel):
-    action_type: str | None = None  # called | messaged | null (false alarm)
+    action_type: str | None = None  # called | messaged (required for new actions)
     outcome: str  # real | false_alarm
 
 
 @router.post("/flags/{flag_id}/action")
 def act_on_flag(flag_id: int, body: ActionIn, session: Session = Depends(get_session)):
     flag = get_flag(session, flag_id)
-    if (body.action_type, body.outcome) not in ACTIONS:
-        raise HTTPException(422, "use called+real, messaged+real, or false_alarm with no action_type")
+    if body.action_type not in ACTION_TYPES or body.outcome not in OUTCOMES:
+        raise HTTPException(422, "action_type must be called or messaged, outcome real or false_alarm")
     if flag.status == "actioned":
         return JSONResponse(status_code=409, content={"detail": "flag already actioned",
                                                       "flag": flag_out(session, flag)})

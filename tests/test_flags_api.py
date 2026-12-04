@@ -69,7 +69,8 @@ def test_why_and_badges_by_source(seeded, client):
 @pytest.mark.parametrize("body", [
     {"action_type": "called", "outcome": "real"},
     {"action_type": "messaged", "outcome": "real"},
-    {"action_type": None, "outcome": "false_alarm"},
+    {"action_type": "called", "outcome": "false_alarm"},
+    {"action_type": "messaged", "outcome": "false_alarm"},
 ])
 def test_action_sets_actioned_at_and_shows_in_db(seeded, client, clock, body):
     f = client.get("/api/flags?status=open").json()[0]
@@ -87,9 +88,11 @@ def test_action_sets_actioned_at_and_shows_in_db(seeded, client, clock, body):
 
 
 @pytest.mark.parametrize("body", [
-    {"action_type": "called", "outcome": "false_alarm"},
+    {"action_type": None, "outcome": "false_alarm"},  # new false alarms must say called or messaged
+    {"outcome": "false_alarm"},
     {"action_type": None, "outcome": "real"},
     {"action_type": "emailed", "outcome": "real"},
+    {"action_type": "called", "outcome": "maybe"},
     {"outcome": "maybe"},
 ])
 def test_invalid_action_rejected(seeded, client, body):
@@ -102,9 +105,29 @@ def test_invalid_action_rejected(seeded, client, body):
 def test_second_action_is_refused_and_first_kept(seeded, client):
     f = client.get("/api/flags?status=open").json()[0]
     client.post(f"/api/flags/{f['id']}/action", json={"action_type": "called", "outcome": "real"})
-    r = client.post(f"/api/flags/{f['id']}/action", json={"action_type": None, "outcome": "false_alarm"})
+    r = client.post(f"/api/flags/{f['id']}/action", json={"action_type": "messaged", "outcome": "false_alarm"})
     assert r.status_code == 409
     assert r.json()["flag"]["action_type"] == "called"
+
+
+def test_old_false_alarm_without_action_stays_valid(seeded, client):
+    """Rows saved before false alarms recorded an action still list and open normally."""
+    f = seeded.exec(select(Flag).where(Flag.status == "open")).first()
+    f.status, f.outcome, f.action_type, f.actioned_at = "actioned", "false_alarm", None, f.created_at + timedelta(minutes=9)
+    seeded.add(f)
+    seeded.commit()
+    d = client.get(f"/api/flags/{f.id}").json()
+    assert (d["status"], d["outcome"], d["action_type"], d["minutes_to_action"]) == ("actioned", "false_alarm", None, 9)
+    assert f.id in [x["id"] for x in client.get("/api/flags?status=actioned").json()]
+    assert client.get("/api/kpis").json()["actioned_with_outcome"] == 7
+
+
+def test_doctor_false_alarm_asks_called_or_messaged(client):
+    html = client.get("/doctor").text
+    assert 'data-action="false_alarm"' in html and 'id="fa-choice"' in html
+    assert 'data-fa="called"' in html and 'data-fa="messaged"' in html
+    js = client.get("/static/doctor.js").text
+    assert 'act(b.dataset.fa, "false_alarm")' in js and 'act(b.dataset.action, "real")' in js
 
 
 def test_new_flag_from_chat_reaches_the_doctor(seeded, client):

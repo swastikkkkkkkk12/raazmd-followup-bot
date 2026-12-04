@@ -83,6 +83,10 @@ code { background: #eef2f2; padding: 1px 5px; border-radius: 4px; }
 .d-next strong { color: var(--teal); }
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 4px; }
 .actions .btn { padding: 12px 8px; font-weight: 600; }
+.fa-choice { border: 1px solid var(--amber); background: #fdf1e6; border-radius: 8px; padding: 8px 10px 10px; margin-top: 8px; }
+.fa-choice p { margin: 0 0 8px; color: var(--amber); font-weight: 600; }
+.fa-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fa-buttons .btn { padding: 10px 8px; font-weight: 600; }
 .btn:disabled { opacity: .45; cursor: default; }
 .mini-thread { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: #ece5dd; border-radius: 10px; }
 .back { display: none; margin-bottom: 10px; }

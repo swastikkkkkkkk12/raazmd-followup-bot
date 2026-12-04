@@ -2,11 +2,6 @@ const $ = (id) => document.getElementById(id);
 let flags = [];
 let currentId = null;
 
-const ACTIONS = {
-  called: { action_type: "called", outcome: "real", text: "Called" },
-  messaged: { action_type: "messaged", outcome: "real", text: "Messaged" },
-  false_alarm: { action_type: null, outcome: "false_alarm", text: "False alarm" },
-};
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {
@@ -31,7 +26,7 @@ const fmtMinutes = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 
 const ACTION_WORD = { called: "Called", messaged: "Messaged" };
 // outcome chips carry their words, not only a colour
 const OUTCOME = { real: { text: "Real", cls: "real" }, false_alarm: { text: "False alarm", cls: "false-alarm" } };
-const actionWord = (f) => ACTION_WORD[f.action_type] || "No contact";
+const actionWord = (f) => ACTION_WORD[f.action_type] || "No contact";  // older rows only
 
 function actionText(f) {
   return `${actionWord(f)} · ${OUTCOME[f.outcome].text} · ${fmtMinutes(f.minutes_to_action)} after the flag`;
@@ -110,7 +105,8 @@ function render(f) {
   $("d-next").textContent = f.suggested_next_step;
 
   const done = f.status === "actioned";
-  document.querySelectorAll("#actions button").forEach((b) => (b.disabled = done));
+  setButtons(done);
+  showFaChoice(false);
   $("d-status").textContent = done ? `Saved: ${actionText(f)}.` : "";
   $("d-status").className = done ? "status ok" : "status";
 
@@ -137,17 +133,26 @@ async function openFlag(id) {
   $("flag").scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
-async function act(key) {
-  const a = ACTIONS[key];
-  document.querySelectorAll("#actions button").forEach((b) => (b.disabled = true));
+const actionButtons = () => document.querySelectorAll("#actions button, #fa-choice button");
+const setButtons = (disabled) => actionButtons().forEach((b) => (b.disabled = disabled));
+
+function showFaChoice(on) {
+  $("fa-choice").hidden = !on;
+  document.querySelector('[data-action="false_alarm"]').setAttribute("aria-expanded", String(on));
+  if (on) document.querySelector('#fa-choice [data-fa="called"]').focus();
+}
+
+// Every new action records Called or Messaged, for a real flag and for a false alarm.
+async function act(actionType, outcome) {
+  setButtons(true);
   const { ok, status: code, data } = await api(`/api/flags/${currentId}/action`, {
     method: "POST",
-    body: { action_type: a.action_type, outcome: a.outcome },
+    body: { action_type: actionType, outcome },
   });
   if (!ok && code !== 409) {
     $("d-status").textContent = data.detail || "Could not save. Try again.";
     $("d-status").className = "status warn";
-    document.querySelectorAll("#actions button").forEach((b) => (b.disabled = false));
+    setButtons(false);
     return;
   }
   render(code === 409 ? data.flag : data);
@@ -160,7 +165,11 @@ function back() {
 }
 
 document.querySelectorAll("#actions button").forEach((b) =>
-  b.addEventListener("click", () => act(b.dataset.action)));
+  b.addEventListener("click", () =>
+    b.dataset.action === "false_alarm" ? showFaChoice(true) : act(b.dataset.action, "real")));
+document.querySelectorAll("#fa-choice [data-fa]").forEach((b) =>
+  b.addEventListener("click", () => act(b.dataset.fa, "false_alarm")));
+$("fa-cancel").addEventListener("click", () => showFaChoice(false));
 $("back").addEventListener("click", back);
 
 (async () => {

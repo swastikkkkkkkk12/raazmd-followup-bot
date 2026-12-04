@@ -35,7 +35,16 @@
       <div class="actions" id="actions">
         <button type="button" class="btn primary" data-action="called">Called</button>
         <button type="button" class="btn primary" data-action="messaged">Messaged</button>
-        <button type="button" class="btn" data-action="false_alarm">False alarm</button>
+        <button type="button" class="btn" data-action="false_alarm" aria-expanded="false"
+                aria-controls="fa-choice">False alarm</button>
+      </div>
+      <div id="fa-choice" class="fa-choice" hidden>
+        <p class="small">False alarm. How did you reach the patient?</p>
+        <div class="fa-buttons">
+          <button type="button" class="btn primary" data-fa="called">Called</button>
+          <button type="button" class="btn primary" data-fa="messaged">Messaged</button>
+          <button type="button" class="btn" id="fa-cancel">Cancel</button>
+        </div>
       </div>
       <p id="d-status" class="status" role="status"></p>
 
