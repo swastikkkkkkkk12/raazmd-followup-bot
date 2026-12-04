@@ -36,8 +36,37 @@ def test_checkin_history_has_sent_replied_missed(seeded):
                                                                         Checkin.status == "scheduled")).one() > 0
 
 
-def test_no_flags_yet(seeded):
-    assert seeded.exec(select(func.count()).select_from(Flag)).one() == 0
+def test_historical_flags(seeded):
+    flags = seeded.exec(select(Flag)).all()
+    assert len(flags) == 8
+    assert {f.status for f in flags} == {"open", "actioned"}
+    actioned = [f for f in flags if f.status == "actioned"]
+    assert {f.outcome for f in actioned} == {"real", "false_alarm"}
+    assert all(f.actioned_at > f.created_at for f in actioned)
+    assert all(f.outcome is None and f.actioned_at is None for f in flags if f.status == "open")
+    assert {"red_flag", "stopped", "asked_human", "no_reply"} <= {f.category for f in flags}
+    assert {"rules", "rules_only", "llm"} <= {f.source for f in flags}
+
+
+def test_seeded_rule_flags_match_what_the_rules_say(seeded):
+    """Every rule flag's reason is the phrase the rules really match in that reply."""
+    from app.bot import rules
+    for f in seeded.exec(select(Flag).where(Flag.message_id.is_not(None))):
+        body = seeded.get(Message, f.message_id).body
+        r = rules.classify(body)
+        if f.source == "llm":
+            assert r["label"] == "unclear", body
+        else:
+            assert (r["label"], r["phrase"]) == (f.category, f.reason), body
+
+
+def test_seeded_no_reply_flag_matches_checkins(seeded):
+    [f] = seeded.exec(select(Flag).where(Flag.category == "no_reply")).all()
+    rx = seeded.exec(select(Prescription).where(Prescription.patient_id == f.patient_id)).one()
+    cks = {c.day_offset: c.status for c in seeded.exec(select(Checkin).where(Checkin.prescription_id == rx.id))}
+    assert cks["2"] == cks["7"] == "missed"
+    from app import scheduler
+    assert scheduler.sweep(seeded, NOON) == []  # the scheduler would not add a second one
 
 
 def test_no_checkins_sent_without_consent(seeded):

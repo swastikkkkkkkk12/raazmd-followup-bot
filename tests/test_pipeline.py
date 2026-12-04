@@ -12,7 +12,9 @@ from tests.conftest import NOON
 
 
 def patient(session, language="en", **where):
-    stmt = select(Patient).where(Patient.language == language)
+    """First matching patient with no flags yet (the seed gives some patients flags)."""
+    flagged = select(Flag.patient_id)
+    stmt = select(Patient).where(Patient.language == language, Patient.id.not_in(flagged))
     for k, v in {"consent": True, "opted_out": False, **where}.items():
         stmt = stmt.where(getattr(Patient, k) == v)
     return session.exec(stmt).first()

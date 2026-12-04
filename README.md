@@ -7,7 +7,7 @@ A WhatsApp-style bot that checks in with patients on day 2, 7, 14 and at refill 
 ```sh
 make install   # creates .venv and installs requirements (Python 3.11+)
 make seed      # resets raaz.db: 30 mock patients, 14 days of history
-make run       # http://localhost:8000  (chat page: /chat)
+make run       # http://localhost:8000  (chat: /chat, doctor alerts: /doctor)
 make test      # pytest
 make check     # pytest on a throwaway DB, ends with one PASS/FAIL line
 make eval      # eval/eval.csv -> table + eval/results.json (uses local Ollama if running)
@@ -17,7 +17,7 @@ Check-ins are blocked during quiet hours (22:00 to 08:00 IST), as designed. To d
 
 ## Status
 
-Built so far: Phase 0 (skeleton), Phase 1 (core loop and seed data) and Phase 2 (rules, reply pipeline, flags, opt-out), plus the optional Ollama LLM classifier, and Phase 3 (eval). Eval, doctor screen and dashboard come in later phases (see `PLAN.md`). After pulling Phase 2, run `make install` again (adds rapidfuzz and PyYAML).
+Built so far: Phase 0 (skeleton), Phase 1 (core loop and seed data) and Phase 2 (rules, reply pipeline, flags, opt-out), plus the optional Ollama LLM classifier, Phase 3 (eval) and Phase 4 (doctor alert screen). Eval, doctor screen and dashboard come in later phases (see `PLAN.md`). After pulling Phase 2, run `make install` again (adds rapidfuzz and PyYAML).
 
 ## Decisions so far
 
@@ -35,9 +35,10 @@ Built so far: Phase 0 (skeleton), Phase 1 (core loop and seed data) and Phase 2 
 - **Two missed check-ins in a row create a `no_reply` flag.** `scheduler.sweep()` marks a sent check-in `missed` after 24 h without a reply, then flags a prescription whose last two answered-or-missed check-ins are both missed (one flag per streak). It runs on app startup and before every check-in send (the demo's scheduler tick).
 - **Demo shortcut:** "Send next check-in" sends the next scheduled check-in right away, even if its due date has not arrived yet. Consent, opt-out and quiet hours are still enforced. A blocked send returns HTTP 409 with a reason.
 - **Time:** all timestamps are naive IST (Asia/Kolkata) datetimes.
-- **Seed** (`app/seed.py`, deterministic): 15 English and 15 Hinglish patients, fake masked numbers (`+91 98xxx xx210`), plans named only "Plan A/B/C", no medicine names, no flags. Two patients have no consent and two have opted out, so the blocks can be shown. A reply is only marked missed once it is more than 24 h overdue.
+- **Seed** (`app/seed.py`, deterministic): 15 English and 15 Hinglish patients, fake masked numbers (`+91 98xxx xx210`), plans named only "Plan A/B/C", no medicine names, and 8 historical flags (4 open, 4 actioned: 2 real, 2 false alarms; sources rules, rules_only and llm; one no_reply). Each rule flag's reason is what the rules really match in that seeded reply; the one LLM flag has a mock reason and a reply the rules call unclear. Two patients have no consent and two have opted out, so the blocks can be shown. A reply is only marked missed once it is more than 24 h overdue.
 - An inbound reply links to the latest check-in still waiting for a reply, which then moves to `replied`.
 - **Eval (Phase 3).** `eval/eval.csv` has 40 hand-reviewed rows (en 13, hinglish 13, mixed 14; 30 dev, 10 holdout; 16 red_flag/stopped, 16 ok/missed, 8 ambiguous labelled `unclear`). `eval/run_eval.py` runs `rules_only` and `rules_plus_ollama` (the production path, real local Ollama; reported as `not_available` if Ollama or the model is missing, or with `--no-llm`). A "flag" is red_flag, stopped or asked_human. Reported per mode for all, dev, holdout, en, hinglish, mixed: precision, recall, `false_alarm_share` = FP / (TP + FP) = 1 - precision, `false_positive_rate` = FP / (FP + TN), label accuracy, a 6x6 confusion matrix, and median LLM latency (warm-up excluded). Formulas are printed with the table and stored in `results.json`, along with every row's prediction. The rules were not changed after seeing the eval rows. The holdout is 10 rows, so one row moves recall there by 0.25.
+- **Doctor screen (Phase 4, `/doctor`).** Open flags are listed most urgent first (red flag, asked for a doctor, stopped, no reply), newest first within each. One screen per flag: category badge, a `rules-only` badge when the flag was made while the LLM was down or off, patient, masked phone, plan and plan day when flagged, the reply in large type, why it was flagged (the rule phrase, the LLM reason or the follow-up answer), a suggested next step ("Call him today" for red flag, stopped and asked for a doctor; "Check in by message" for no reply), three buttons and the last 3 messages up to the flag. Called = `called` + `real`, Messaged = `messaged` + `real`, False alarm = no action + `false_alarm`. Saving sets `actioned_at`, so time to action = `actioned_at - created_at`. A flag can only be actioned once (a second save returns 409). On a phone the list and the flag are separate screens with a back button. The doctor is not identified (no login in this demo).
 
 ## API (so far)
 
@@ -48,4 +49,7 @@ Built so far: Phase 0 (skeleton), Phase 1 (core loop and seed data) and Phase 2 
 | POST | `/api/patients/{id}/language` | `{language: "en"\|"hinglish"}` |
 | POST | `/api/patients/{id}/checkin/send` | send next check-in (409 + reason if blocked) |
 | POST | `/api/admin/llm-toggle` | demo LLM kill switch; returns `{llm_killed, llm: ok\|down\|not_enabled}` |
+| GET | `/api/flags?status=open\|actioned` | flags for the doctor screen (urgent first when open) |
+| GET | `/api/flags/{id}` | one flag: patient, plan day, reply, why, next step, last 3 messages |
+| POST | `/api/flags/{id}/action` | `{action_type: called\|messaged\|null, outcome: real\|false_alarm}`; sets `actioned_at` |
 | POST | `/api/webhook/reply` | `{patient_id, text}`: simulated inbound WhatsApp message; returns `label`, `reason`, `source`, `flag_id` and the bot reply |

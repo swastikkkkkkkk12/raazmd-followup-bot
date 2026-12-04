@@ -1,4 +1,4 @@
-"""30 mock patients with 14 days of check-in history. No flags yet.
+"""30 mock patients with 14 days of check-in history and 8 historical flags.
 
 Everything here is fake: names, masked numbers, doctors. Plans are named
 "Plan A/B/C" only; no medicine names.
@@ -10,9 +10,9 @@ from datetime import datetime, timedelta
 from sqlmodel import Session, func, select
 
 from app import scheduler
-from app.bot import messages
+from app.bot import messages, rules
 from app.db import engine, reset_db
-from app.models import Checkin, Message, Patient, Prescription
+from app.models import Checkin, Flag, Message, Patient, Prescription
 
 FIRST_NAMES = [
     "Aarav", "Rohan", "Vikram", "Arjun", "Karan", "Siddharth", "Rahul", "Aditya",
@@ -25,7 +25,7 @@ DOCTORS = ["Dr. Demo One (mock)", "Dr. Demo Two (mock)", "Dr. Demo Three (mock)"
 NO_CONSENT = {5, 18}
 OPTED_OUT = {11, 24}
 
-# Seeded replies: ordinary answers only (flags arrive with phase 4 seed data).
+# Ordinary seeded replies. Flagged replies are added by seed_flags() below.
 REPLIES = {
     "en": ["Going well", "Going well", "I missed a few days", "All good, thanks",
            "Fine so far", "Doing okay, no complaints", "Busy week but on track"],
@@ -101,6 +101,88 @@ def seed(session: Session, now: datetime | None = None, rng_seed: int = 7) -> No
             session.add(Message(patient_id=patient.id, checkin_id=ck.id, direction="out",
                                 body=messages.render(ack, lang), created_at=replied + timedelta(seconds=2)))
     session.commit()
+    seed_flags(session, now)
+
+
+# Historical flags: (reply text, expected label, source, outcome, action_type, minutes to action).
+# outcome None = still open. Rule flags store the phrase the rules really match today;
+# the one LLM flag is a reply the rules call unclear, with a mock LLM reason.
+FLAG_SCENARIOS = [
+    # open, newest first
+    ("Since yesterday I feel dizzy when I stand up", "red_flag", "rules", None, None, None),
+    ("sar dard bahut ho raha hai 2 din se", "red_flag", "rules", None, None, None),
+    ("doctor se baat karni hai, dose ke baare mein", "asked_human", "rules", None, None, None),
+    # actioned
+    ("chest pain after taking it last night", "red_flag", "rules_only", "real", "called", 25),
+    ("itching thodi si hai, shayad mosquito bite hai", "red_flag", "rules", "false_alarm", None, 130),
+    ("dawai band kar di, budget ka issue hai", "stopped", "rules", "real", "messaged", 180),
+    ("my face feels warm for a while after the dose", "red_flag", "llm", "false_alarm", None, 50),
+]
+LLM_SEED_REASON = "warm face after each dose (mock LLM reason)"
+
+
+def _replied_checkins(session: Session) -> list[tuple[Patient, Checkin]]:
+    """(patient, latest replied check-in) for consenting, opted-in patients, newest first."""
+    out = []
+    for p in session.exec(select(Patient).where(Patient.consent == True, Patient.opted_out == False)):  # noqa: E712
+        ck = session.exec(
+            select(Checkin).join(Prescription)
+            .where(Prescription.patient_id == p.id, Checkin.status == "replied")
+            .order_by(Checkin.replied_at.desc())
+        ).first()
+        if ck:
+            out.append((p, ck))
+    return sorted(out, key=lambda pc: pc[1].replied_at, reverse=True)
+
+
+def seed_flags(session: Session, now: datetime) -> None:
+    """7 reply flags on real seeded replies, plus 1 no_reply flag (8 total)."""
+    used = set()
+    candidates = _replied_checkins(session)
+    for (text, label, source, outcome, action, minutes), (patient, ck) in zip(FLAG_SCENARIOS, candidates):
+        res = rules.classify(text)
+        if source == "llm":
+            assert res["label"] == "unclear", (text, res)  # the LLM only sees what the rules miss
+            reason = LLM_SEED_REASON
+        else:
+            assert res["label"] == label, (text, res)
+            reason = res["phrase"]
+        inbound, ack = session.exec(
+            select(Message).where(Message.checkin_id == ck.id, Message.created_at >= ck.replied_at)
+            .order_by(Message.created_at)
+        ).all()[:2]
+        inbound.body = text
+        ack.body = messages.render("doctor_told", patient.language)
+        flag = Flag(patient_id=patient.id, message_id=inbound.id, category=label, source=source,
+                    reason=reason, created_at=inbound.created_at)
+        if outcome:
+            flag.status, flag.outcome, flag.action_type = "actioned", outcome, action
+            flag.actioned_at = flag.created_at + timedelta(minutes=minutes)
+        session.add_all([inbound, ack, flag])
+        used.add(patient.id)
+
+    # no_reply: a patient whose day 2 and day 7 check-ins both went unanswered.
+    for p in session.exec(select(Patient).where(Patient.consent == True, Patient.opted_out == False)):  # noqa: E712
+        if p.id in used:
+            continue
+        cks = {c.day_offset: c for c in session.exec(
+            select(Checkin).join(Prescription).where(Prescription.patient_id == p.id))}
+        d2, d7, d14 = cks["2"], cks["7"], cks["14"]
+        if d14.status != "scheduled" or d7.sent_at is None or now - d7.sent_at < scheduler.MISSED_AFTER:
+            continue
+        for ck in (d2, d7):
+            for m in session.exec(select(Message).where(Message.checkin_id == ck.id, Message.direction == "in")):
+                session.delete(m)
+            for m in session.exec(select(Message).where(Message.checkin_id == ck.id, Message.direction == "out",
+                                                        Message.created_at > ck.sent_at)):
+                session.delete(m)  # the ack to the deleted reply
+            ck.status, ck.replied_at = "missed", None
+            session.add(ck)
+        session.add(Flag(patient_id=p.id, category="no_reply", source="rules",
+                         reason="no reply to 2 check-ins in a row (day 2, day 7)",
+                         created_at=d7.sent_at + scheduler.MISSED_AFTER))
+        break
+    session.commit()
 
 
 def main() -> None:
@@ -109,7 +191,8 @@ def main() -> None:
         seed(session)
         n = session.exec(select(func.count()).select_from(Patient)).one()
         statuses = session.exec(select(Checkin.status, func.count()).group_by(Checkin.status)).all()
-        print(f"Seeded {n} mock patients. Check-ins: {dict(statuses)}")
+        flags = session.exec(select(Flag.status, func.count()).group_by(Flag.status)).all()
+        print(f"Seeded {n} mock patients. Check-ins: {dict(statuses)}. Flags: {dict(flags)}")
 
 
 if __name__ == "__main__":

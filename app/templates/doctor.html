@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Doctor alerts{% endblock %}
+{% block content %}
+<div class="doc-layout" id="doc-layout">
+  <section class="card doc-list" aria-label="Flags">
+    <div class="row-head">
+      <h1>Doctor alerts</h1>
+      <span class="mock-tag">mock data</span>
+    </div>
+    <div class="segmented" role="group" aria-label="Which flags">
+      <button type="button" data-status="open" aria-pressed="true">Open <span id="open-count"></span></button>
+      <button type="button" data-status="actioned" aria-pressed="false">Actioned</button>
+    </div>
+    <ul id="flag-list" class="flag-list"></ul>
+    <p id="list-empty" class="empty" hidden></p>
+  </section>
+
+  <section class="card doc-detail" id="detail" aria-live="polite">
+    <p class="empty" id="detail-empty">Pick a flag to read it.</p>
+    <article id="flag" hidden>
+      <button type="button" class="btn back" id="back">&larr; All flags</button>
+      <div class="badges">
+        <span id="d-category" class="badge"></span>
+        <span id="d-rules-only" class="badge amber" hidden title="Made while the LLM was down or switched off">rules-only</span>
+        <span id="d-when" class="muted small"></span>
+      </div>
+      <h2 id="d-patient" class="d-patient"></h2>
+      <p id="d-meta" class="muted small"></p>
+
+      <blockquote id="d-reply" class="d-reply"></blockquote>
+      <p class="d-why"><span class="muted">Why flagged:</span> <span id="d-why"></span></p>
+      <p class="d-next"><span class="muted">Suggested next step:</span> <strong id="d-next"></strong></p>
+
+      <div class="actions" id="actions">
+        <button type="button" class="btn primary" data-action="called">Called</button>
+        <button type="button" class="btn primary" data-action="messaged">Messaged</button>
+        <button type="button" class="btn" data-action="false_alarm">False alarm</button>
+      </div>
+      <p id="d-status" class="status" role="status"></p>
+
+      <h3 class="small muted">Last 3 messages</h3>
+      <div id="d-thread" class="mini-thread"></div>
+    </article>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/doctor.js"></script>{% endblock %}

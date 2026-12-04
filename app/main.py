@@ -7,7 +7,7 @@ from fastapi.templating import Jinja2Templates
 from sqlmodel import Session
 
 from app import health, scheduler
-from app.api import admin, patients, webhook
+from app.api import admin, flags, patients, webhook
 from app.db import engine, init_db
 
 BASE = Path(__file__).parent
@@ -27,6 +27,7 @@ app = FastAPI(title="RaazMD follow-up bot (mock)", lifespan=lifespan)
 app.include_router(patients.router)
 app.include_router(webhook.router)
 app.include_router(admin.router)
+app.include_router(flags.router)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
 
@@ -38,3 +39,8 @@ def index(request: Request):
 @app.get("/chat")
 def chat(request: Request):
     return templates.TemplateResponse(request, "chat.html")
+
+
+@app.get("/doctor")
+def doctor(request: Request):
+    return templates.TemplateResponse(request, "doctor.html")
