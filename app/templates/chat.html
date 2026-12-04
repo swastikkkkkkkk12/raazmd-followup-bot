@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Patient chat{% endblock %}
+{% block content %}
+<div class="chat-layout">
+  <section class="card controls">
+    <div class="row-head">
+      <h1>Patient chat</h1>
+      <span class="mock-tag">mock data</span>
+    </div>
+    <label class="field">Patient
+      <select id="patient-select"><option>Loading…</option></select>
+    </label>
+    <div id="empty" class="empty" hidden>No patients yet. Run <code>make seed</code> and reload.</div>
+
+    <div id="patient-info" hidden>
+      <div class="field">Language
+        <div class="segmented" role="group" aria-label="Patient language">
+          <button type="button" data-lang="en">English</button>
+          <button type="button" data-lang="hinglish">Hinglish</button>
+        </div>
+      </div>
+      <dl class="facts">
+        <dt>Phone</dt><dd id="f-phone"></dd>
+        <dt>Plan</dt><dd id="f-plan"></dd>
+        <dt>Consent</dt><dd id="f-consent"></dd>
+        <dt>Opted out</dt><dd id="f-optout"></dd>
+        <dt>Quiet hours</dt><dd id="f-quiet"></dd>
+        <dt>Next check-in</dt><dd id="f-next"></dd>
+      </dl>
+      <button id="send-checkin" class="btn primary" type="button">Send next check-in</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="phone" aria-label="WhatsApp-style chat (mock)">
+    <header class="phone-head">
+      <div>
+        <div id="p-name" class="p-name">–</div>
+        <div id="p-phone" class="p-phone"></div>
+      </div>
+      <span class="mock-tag">mock</span>
+    </header>
+    <div id="thread" class="thread"></div>
+    <div id="quick" class="quick"></div>
+    <form id="compose" class="compose">
+      <input id="text" type="text" placeholder="Reply as the patient…" autocomplete="off" aria-label="Reply text">
+      <button class="btn primary" type="submit">Send</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/chat.js"></script>{% endblock %}
