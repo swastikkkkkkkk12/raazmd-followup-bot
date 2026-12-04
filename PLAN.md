@@ -33,7 +33,7 @@ The bot must understand English and Hinglish equally, including mixed sentences 
 ## Stack (no build step, keep it fast)
 
 - Python 3.11+, FastAPI, SQLite via SQLModel, Jinja2 templates, vanilla JS, Chart.js from CDN. **No React.**
-- LLM (added later, not in phases 0 to 5): when enabled, use Ollama. URL from `OLLAMA_URL` in `.env` (gitignored; add `.env.example`). Model from env var `OLLAMA_MODEL`, default `qwen2.5:7b`. `LLM_PROVIDER` = `ollama` | `none`; **default is `none`**. Timeout 5 seconds, max 1 retry. Keep `llm.py` behind a small interface.
+- LLM (added later, not in phases 0 to 5): when enabled, use Ollama. URL from `OLLAMA_URL` in `.env` (gitignored; add `.env.example`). Model from env var `OLLAMA_MODEL`, default `qwen2.5:7b`. `LLM_PROVIDER` = `ollama` | `none`; **default is `none`**. Timeout 5 seconds. Keep `llm.py` behind a small interface.
 - When the LLM is added, its system prompt lists the six allowed labels (`red_flag`, `stopped`, `asked_human`, `ok`, `missed`, `unclear`), says the reply may be English or Hinglish or a mix, and requires JSON only. Mock data only, so no real patient text is sent to the API.
 - pytest for tests. One `Makefile` with `make run`, `make seed`, `make eval`, `make test`.
 

@@ -230,6 +230,38 @@ def test_recovery_writes_llm_recovered(seeded, client, ollama):
     assert flags(seeded, p.id)[-1].source == "rules"
 
 
+def test_stored_down_state_does_not_stop_the_next_call(seeded, client, ollama):
+    """'Down' left in the database (e.g. from before a restart) must not block the
+    LLM: the next unclear reply still calls Ollama, and its answer recovers the state."""
+    from tests.conftest import NOON
+    seeded.add(SystemEvent(kind="llm_down", detail="ollama unreachable (earlier run)", created_at=NOON))
+    seeded.commit()
+    p = patient(seeded, "en")
+    assert reply(client, p, "chest pain")["source"] == "rules_only"  # rules decide; no call needed
+    assert ollama.chats() == []
+
+    ollama.chat = label_answer("red_flag", "flushing after each dose")
+    body = reply(client, p, UNCLEAR_TEXT)
+    assert len(ollama.chats()) == 1  # attempted despite the stored "down"
+    assert body["source"] == "llm"
+    assert [e.kind for e in events(seeded)] == ["llm_down", "llm_recovered"]
+    assert health.llm_status(seeded) == "ok"
+    reply(client, p, "chakkar aa raha hai")
+    assert flags(seeded, p.id)[-1].source == "rules"
+
+
+def test_stored_down_still_retried_when_ollama_is_still_down(seeded, client, ollama):
+    from tests.conftest import NOON
+    seeded.add(SystemEvent(kind="llm_down", detail="earlier", created_at=NOON))
+    seeded.commit()
+    ollama.chat = raises(httpx.ConnectError)
+    p = patient(seeded, "en")
+    reply(client, p, UNCLEAR_TEXT)
+    reply(client, p, UNCLEAR_TEXT)
+    assert len(ollama.chats()) == 2  # every unclear reply tries again
+    assert len(events(seeded, "llm_down")) == 1  # but the event is not duplicated
+
+
 # --- health.py --------------------------------------------------------------
 
 def test_llm_ok_when_model_present(session, ollama):
