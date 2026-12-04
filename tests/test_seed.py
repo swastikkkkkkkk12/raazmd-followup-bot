@@ -38,7 +38,7 @@ def test_checkin_history_has_sent_replied_missed(seeded):
 
 def test_historical_flags(seeded):
     flags = seeded.exec(select(Flag)).all()
-    assert len(flags) == 8
+    assert len(flags) == 13
     assert {f.status for f in flags} == {"open", "actioned"}
     actioned = [f for f in flags if f.status == "actioned"]
     assert {f.outcome for f in actioned} == {"real", "false_alarm"}
@@ -60,13 +60,78 @@ def test_seeded_rule_flags_match_what_the_rules_say(seeded):
             assert (r["label"], r["phrase"]) == (f.category, f.reason), body
 
 
-def test_seeded_no_reply_flag_matches_checkins(seeded):
-    [f] = seeded.exec(select(Flag).where(Flag.category == "no_reply")).all()
-    rx = seeded.exec(select(Prescription).where(Prescription.patient_id == f.patient_id)).one()
-    cks = {c.day_offset: c.status for c in seeded.exec(select(Checkin).where(Checkin.prescription_id == rx.id))}
-    assert cks["2"] == cks["7"] == "missed"
+def test_seeded_no_reply_flags_match_checkins(seeded):
+    no_reply = seeded.exec(select(Flag).where(Flag.category == "no_reply")).all()
+    assert len(no_reply) == 2
+    for f in no_reply:
+        assert f.message_id is None and seeded.get(Patient, f.patient_id).language == "en"
+        rx = seeded.exec(select(Prescription).where(Prescription.patient_id == f.patient_id)).one()
+        cks = {c.day_offset: c.status for c in seeded.exec(select(Checkin).where(Checkin.prescription_id == rx.id))}
+        assert cks["2"] == cks["7"] == "missed"
+    assert {f.status for f in no_reply} == {"open", "actioned"}
     from app import scheduler
-    assert scheduler.sweep(seeded, NOON) == []  # the scheduler would not add a second one
+    assert scheduler.sweep(seeded, NOON) == []  # the scheduler would not add duplicates
+
+
+def _message_flags(session):
+    out = []
+    for f in session.exec(select(Flag).where(Flag.message_id.is_not(None))):
+        out.append((f, session.get(Message, f.message_id), session.get(Patient, f.patient_id)))
+    return out
+
+
+def test_seed_scenarios_agree_with_the_real_rules():
+    from app.bot import rules
+    from app.seed import FLAG_SCENARIOS
+    for text, _lang, label, phrase, source, *_ in FLAG_SCENARIOS:
+        r = rules.classify(text)
+        if source == "llm":
+            assert r["label"] == "unclear", text
+        else:  # rules and rules_only: the rules really catch it, with this phrase
+            assert (r["label"], r["phrase"]) == (label, phrase), text
+
+
+def test_english_and_hinglish_mix(seeded):
+    from app.seed import FLAG_SCENARIOS
+    lang_of = {text: lang for text, lang, *_ in FLAG_SCENARIOS}
+    rows = _message_flags(seeded)
+    assert len(rows) == 11
+    for f, msg, p in rows:
+        assert p.language == lang_of[msg.body]  # the patient's saved language matches the message
+    english = [(f, m) for f, m, p in rows if p.language == "en"]
+    assert len(english) == 6  # about half of the 11 flagged messages
+    assert sum(f.status == "open" for f, _ in english) >= 3
+    assert sum(f.status == "actioned" for f, _ in english) >= 2
+    assert sum(p.language == "hinglish" for _, _, p in rows) >= 3
+    assert "side effect ho raha hai, feeling dizzy" in [m.body for _, m, _ in rows]
+    assert {"I have been feeling dizzy since yesterday", "Stomach pain after taking it",
+            "I stopped taking it, it is not working", "Can someone from the clinic call me?",
+            "chest tightness since morning"} <= {m.body for _, m, _ in rows}
+
+
+def test_first_open_flag_is_an_english_red_flag(seeded, client):
+    first = client.get("/api/flags?status=open").json()[0]
+    assert first["category"] == "red_flag" and first["patient"]["language"] == "en"
+    assert first["reply"] == "I have been feeling dizzy since yesterday"
+
+
+def test_each_flag_has_two_earlier_messages_in_the_patients_language(seeded, client):
+    from app import scheduler
+    from app.bot import messages
+    from app.seed import REPLIES
+    for f in client.get("/api/flags").json():
+        p = seeded.get(Patient, f["patient"]["id"])
+        rx = scheduler.active_prescription(seeded, p.id)
+        allowed_out = {messages.render(k, p.language) for k, v in messages.TEMPLATES.items()
+                       if "{" not in v["en"]}
+        allowed_out |= {scheduler.checkin_text(p, rx.plan_name, d) for d in ("2", "7", "14", "refill")}
+        context = f["last_messages"] if f["reply"] is None else f["last_messages"][:-1]
+        assert len(context) == 2, f
+        for m in context:
+            if m["direction"] == "out":
+                assert m["body"] in allowed_out, (p.language, m["body"])
+            else:
+                assert m["body"] in REPLIES[p.language], (p.language, m["body"])
 
 
 def test_no_checkins_sent_without_consent(seeded):

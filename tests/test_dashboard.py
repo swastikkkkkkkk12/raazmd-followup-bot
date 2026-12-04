@@ -33,10 +33,10 @@ def test_kpis_math_against_seed(seeded, client):
     assert k["replies"] == len(labels) and k["replies_ok"] == labels.count("ok")
     assert k["adherence"] == round(labels.count("ok") / len(labels), 3)
 
-    # the 8 seeded flags: 4 open; actioned after 25, 130, 180, 50 min (2 real, 2 false alarms)
-    assert (k["open_flags"], k["actioned_flags"], k["real"], k["false_alarm"]) == (4, 4, 2, 2)
-    assert k["false_alarm_share"] == 0.5
-    assert k["median_minutes_to_action"] == statistics.median([25, 130, 180, 50]) == 90
+    # the 13 seeded flags: 7 open; 6 actioned after 25, 95, 50, 130, 180, 240 min (4 real, 2 false alarms)
+    assert (k["open_flags"], k["actioned_flags"], k["real"], k["false_alarm"]) == (7, 6, 4, 2)
+    assert k["false_alarm_share"] == round(2 / 6, 3)
+    assert k["median_minutes_to_action"] == round(statistics.median([25, 95, 50, 130, 180, 240]))
 
     weeks = k["checkins_by_week"]
     assert len(weeks) == 4 and weeks[-1]["week_start"] == "2026-11-30"  # NOON is Fri 4 Dec

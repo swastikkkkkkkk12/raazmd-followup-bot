@@ -19,7 +19,7 @@ def test_doctor_page_serves(client):
 
 def test_open_list_is_urgent_first(seeded, client):
     data = client.get("/api/flags?status=open").json()
-    assert len(data) == 4 and all(f["status"] == "open" for f in data)
+    assert len(data) == 7 and all(f["status"] == "open" for f in data)
     cats = [f["category"] for f in data]
     order = {"red_flag": 0, "asked_human": 1, "stopped": 2, "no_reply": 3}
     assert cats == sorted(cats, key=order.get)
@@ -28,9 +28,9 @@ def test_open_list_is_urgent_first(seeded, client):
 
 def test_actioned_list(seeded, client):
     data = client.get("/api/flags?status=actioned").json()
-    assert len(data) == 4
+    assert len(data) == 6
     assert all(f["minutes_to_action"] > 0 for f in data)
-    assert client.get("/api/flags").json().__len__() == 8
+    assert client.get("/api/flags").json().__len__() == 13
     assert client.get("/api/flags?status=bogus").status_code == 422
 
 
